@@ -1,24 +1,35 @@
 NAME = pbrain-gomoku-ai
+NAME_EXE= pbrain-gomoku-ai.exe
+VENV = venv
+PYTHON = $(VENV)/bin/python3
+PIP = $(VENV)/bin/pip
 
-all: $(NAME)
+all: dev
 
-$(NAME):
+dev: 
 	chmod +x src/main.py
 	ln -sf src/main.py $(NAME)
 
+exe: $(VENV)
+	$(VENV)/bin/pyinstaller --onefile --name $(NAME_EXE) src/main.py
+	mv dist/$(NAME_EXE) ./
+	rm -rf build dist *.spec
+
+$(VENV):
+	python3 -m venv $(VENV)
+	$(PIP) install pyinstaller
+
+run:
+	python3 src/main.py
+
 clean:
 	rm -f $(NAME)
+	rm -f $(NAME_EXE)
+	rm -rf build dist *.spec __pycache__
 
 fclean: clean
+	rm -rf $(VENV)
 
 re: fclean all
 
-test_win:
-	python3 src/test_scenarios.py
-
-test_game:
-	python3 src/test_game.py
-
-test: test_win test_game
-
-.PHONY: all clean fclean re test test_win test_game
+.PHONY: all dev exe clean fclean re run
