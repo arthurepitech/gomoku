@@ -44,42 +44,115 @@ class GomokuProtocol:
         if self.is_board_empty():
             return f"{self.board_size//2},{self.board_size//2}"
         
-        winning_move = self.find_winning_move(1)
+        winning_move = self.find_winning_move()
         if winning_move:
             return f"{winning_move[0]},{winning_move[1]}"
         
-        blocking_move = self.find_winning_move(2)
-        if blocking_move:
-            return f"{blocking_move[0]},{blocking_move[1]}"
-        
-        last_move = self.find_last_opponent_move()
-        if last_move:
-            x, y = last_move
-            for dx in [-1, 0, 1]:
-                for dy in [-1, 0, 1]:
-                    new_x, new_y = x + dx, y + dy
-                    if (0 <= new_x < self.board_size and 
-                        0 <= new_y < self.board_size and 
-                        self.board[new_y][new_x] == 0):
-                        return f"{new_x},{new_y}"
+        depth = 3
+        best_score = float('-inf')
+        best_move = None
         
         for y in range(self.board_size):
             for x in range(self.board_size):
-                if self.board[y][x] == 0:
-                    return f"{x},{y}"
+                if self.board[y][x] == 0 and self.has_neighbor(x, y):
+                    self.board[y][x] = 1
+                    score = self.minimax(depth - 1, False)
+                    self.board[y][x] = 0
+                    
+                    if score > best_score:
+                        best_score = score
+                        best_move = (x, y)
         
+        if best_move:
+            return f"{best_move[0]},{best_move[1]}"
         return "ERROR message - no valid move"
 
-    def find_winning_move(self, player):
-        directions = [(0,1), (1,0), (1,1), (1,-1)]
+    def minimax(self, depth, is_maximizing):
+        if depth == 0 or self.is_terminal():
+            return self.evaluate_position()
         
+        if is_maximizing:
+            max_eval = float('-inf')
+            for y in range(self.board_size):
+                for x in range(self.board_size):
+                    if self.board[y][x] == 0 and self.has_neighbor(x, y):
+                        self.board[y][x] = 1
+                        eval = self.minimax(depth - 1, False)
+                        self.board[y][x] = 0
+                        max_eval = max(max_eval, eval)
+            return max_eval
+        else:
+            min_eval = float('inf')
+            for y in range(self.board_size):
+                for x in range(self.board_size):
+                    if self.board[y][x] == 0 and self.has_neighbor(x, y):
+                        self.board[y][x] = 2
+                        eval = self.minimax(depth - 1, True)
+                        self.board[y][x] = 0
+                        min_eval = min(min_eval, eval)
+            return min_eval
+
+    def is_board_empty(self):
+        return all(self.board[y][x] == 0 for y in range(self.board_size) for x in range(self.board_size))
+
+    def has_neighbor(self, x, y, distance=2):
+        for dy in range(-distance, distance + 1):
+            for dx in range(-distance, distance + 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = x + dx, y + dy
+                if (0 <= nx < self.board_size and 
+                    0 <= ny < self.board_size and 
+                    self.board[ny][nx] != 0):
+                    return True
+        return False
+
+    def find_winning_move(self):
         for y in range(self.board_size):
             for x in range(self.board_size):
                 if self.board[y][x] != 0:
                     continue
-                    
+                self.board[y][x] = 1
+                if self.check_win(x, y):
+                    self.board[y][x] = 0
+                    return (x, y)
+                self.board[y][x] = 0
+        return None
+
+    def check_win(self, x, y):
+        directions = [(0,1), (1,0), (1,1), (1,-1)]
+        player = self.board[y][x]
+        
+        for dx, dy in directions:
+            count = 1
+            for factor in [-1, 1]:
+                nx, ny = x + dx * factor, y + dy * factor
+                while (0 <= nx < self.board_size and 
+                       0 <= ny < self.board_size and 
+                       self.board[ny][nx] == player):
+                    count += 1
+                    if count >= 5:
+                        return True
+                    nx += dx * factor
+                    ny += dy * factor
+        return False
+
+    def evaluate_position(self):
+        score = 0
+        directions = [(0,1), (1,0), (1,1), (1,-1)]
+        
+        for y in range(self.board_size):
+            for x in range(self.board_size):
+                if self.board[y][x] == 0:
+                    continue
+                
+                player = self.board[y][x]
+                multiplier = 1 if player == 1 else -1
+                
                 for dx, dy in directions:
                     count = 1
+                    blocked = 0
+                    
                     for factor in [-1, 1]:
                         nx, ny = x + dx * factor, y + dy * factor
                         while (0 <= nx < self.board_size and 
@@ -88,19 +161,33 @@ class GomokuProtocol:
                             count += 1
                             nx += dx * factor
                             ny += dy * factor
+                        
+                        if (0 <= nx < self.board_size and 
+                            0 <= ny < self.board_size and 
+                            self.board[ny][nx] != 0):
+                            blocked += 1
                     
-                    if count >= 4:
-                        return (x, y)
-        return None
+                    if count >= 5:
+                        return 10000 * multiplier
+                    elif count == 4:
+                        score += (1000 if blocked < 2 else 100) * multiplier
+                    elif count == 3:
+                        score += (100 if blocked < 2 else 10) * multiplier
+                    elif count == 2:
+                        score += (10 if blocked < 2 else 1) * multiplier
+        
+        return score
 
-    def find_last_opponent_move(self):
+    def is_terminal(self):
         for y in range(self.board_size):
             for x in range(self.board_size):
-                if self.board[y][x] == 2:
-                    return (x, y)
-        return None
-
-    def is_board_empty(self):
-        return all(self.board[y][x] == 0 
-                  for y in range(self.board_size) 
-                  for x in range(self.board_size))
+                if self.board[y][x] != 0:
+                    if self.check_win(x, y):
+                        return True
+        
+        for y in range(self.board_size):
+            for x in range(self.board_size):
+                if self.board[y][x] == 0:
+                    return False
+        
+        return True
