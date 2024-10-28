@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 
-from protocol import GomokuProtocol
 import sys
+import os
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from protocol.gomoku_protocol import GomokuProtocol
 
 def main():
     protocol = GomokuProtocol()
