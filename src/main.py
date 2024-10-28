@@ -1,19 +1,38 @@
 #!/usr/bin/env python3
 
-from protocol import process_command
+from protocol import GomokuProtocol
 import sys
 
 def main():
+    protocol = GomokuProtocol()
+    
     while True:
         try:
             command = input().strip()
-            response = process_command(command)
+            
+            if command.startswith("START"):
+                response = protocol.handle_start(command.split()[1])
+            elif command == "BOARD":
+                response = protocol.handle_board()
+            elif command.startswith("TURN"):
+                response = protocol.handle_turn(command)
+            elif command == "BEGIN":
+                response = "10,10"
+            elif command == "INFO":
+                response = "OK"
+            elif command == "END":
+                response = "OK"
+                break
+            else:
+                response = "ERROR message - unknown command"
+            
             print(response)
             sys.stdout.flush()
+            
         except EOFError:
             break
         except Exception as e:
-            print("ERROR", str(e))
+            print(f"ERROR {str(e)}")
             sys.stdout.flush()
 
 if __name__ == "__main__":
