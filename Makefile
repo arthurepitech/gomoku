@@ -12,7 +12,6 @@ $(VENV):
 	python3 -m venv $(VENV)
 	$(PIP) install --upgrade pip
 
-<<<<<<< HEAD
 init: $(VENV)
 	@for dir in $(MODULES); do \
 		mkdir -p $(SRC_DIR)/$$dir; \
@@ -31,27 +30,6 @@ exe: init
 
 run: dev
 	./$(NAME)
-=======
-exe: $(VENV)
-	$(VENV)/bin/pyinstaller \
-		--onefile \
-		--name $(NAME_EXE) \
-		--console \
-		--clean \
-		--hidden-import numpy \
-		--hidden-import protocol \
-		src/main.py
-	mv dist/$(NAME_EXE) ./
-	rm -rf build dist *.spec
-
-$(VENV):
-	python3 -m venv $(VENV)
-	$(PIP) install pyinstaller
-	$(PIP) install numpy
-
-run:
-	python3 src/main.py
->>>>>>> fd535e5e85b0424f2a38e4b99619f6181d232acf
 
 clean:
 	rm -f $(NAME)
