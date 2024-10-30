@@ -1,46 +1,94 @@
-#!/usr/bin/env python3
+#! /usr/bin/env python3
 
 import sys
-import os
+from typing import Tuple, Optional
+from board import Board, Player
+from ai import AI
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from protocol.gomoku_protocol import GomokuProtocol
+class GomokuBrain:
+    def __init__(self):
+        self.board_size = 20
+        self.board = None
+        self.ai = None
+        
+    def init_board(self):
+        self.board = Board(self.board_size)
+        self.ai = AI(self.board)
+    
+    def handle_command(self, command: str) -> None:
+        cmd_parts = command.strip().split()
+        if not cmd_parts:
+            return
+            
+        cmd = cmd_parts[0].upper()
+        
+        if cmd == "ABOUT":
+            print('name="GomokuA", version="1.1", author="ADNDS", country="FRA"')
+            sys.stdout.flush()
+            
+        elif cmd == "START":
+            if len(cmd_parts) > 1 and cmd_parts[1].isdigit():
+                size = int(cmd_parts[1])
+                if size == 20:
+                    self.board_size = size
+                    self.init_board()
+                    print("OK")
+                    sys.stdout.flush()
+                else:
+                    print("ERROR - unsupported size")
+                    sys.stdout.flush()
+            
+        elif cmd == "BEGIN":
+            if not self.board:
+                self.init_board()
+            move = (10, 10)
+            self.board.put_stone(move[0], move[1], Player.ME)
+            print(f"{move[0]},{move[1]}")
+            sys.stdout.flush()
+            
+        elif cmd == "BOARD":
+            self.init_board()
+            while True:
+                line = input().strip()
+                if line == "DONE":
+                    break
+                x, y, player = map(int, line.split(','))
+                self.board.put_stone(x, y, Player.ME if player == 1 else Player.OPPONENT)
+            
+            move = self.ai.get_best_move()
+            self.board.put_stone(move[0], move[1], Player.ME)
+            print(f"{move[0]},{move[1]}")
+            sys.stdout.flush()
+            
+        elif cmd == "TURN":
+            if not self.board:
+                self.init_board()
+            if len(cmd_parts) == 2:
+                x, y = map(int, cmd_parts[1].split(','))
+                self.board.put_stone(x, y, Player.OPPONENT)
+                move = self.ai.get_best_move()
+                self.board.put_stone(move[0], move[1], Player.ME)
+                print(f"{move[0]},{move[1]}")
+                sys.stdout.flush()
+                
+        elif cmd == "END":
+            sys.exit(0)
+            
+        elif cmd == "INFO":
+            pass
+            
+        else:
+            print("UNKNOWN")
+            sys.stdout.flush()
 
 def main():
-    protocol = GomokuProtocol()
-    
+    brain = GomokuBrain()
     while True:
         try:
-            command = input().strip()
-            
-            if command.startswith("START"):
-                response = protocol.handle_start(command.split()[1])
-            elif command == "BOARD":
-                response = protocol.handle_board()
-            elif command.startswith("TURN"):
-                response = protocol.handle_turn(command)
-            elif command.startswith("INFO"):
-                params = command.split(maxsplit=1)[1] if len(command.split()) > 1 else ""
-                response = protocol.handle_info(params)
-            elif command == "BEGIN":
-                response = protocol.handle_begin()
-            elif command == "END":
-                response = "OK"
-                break
-            elif command == "ABOUT":
-                response = protocol.handle_about()
-            else:
-                response = "ERROR message - unknown command"
-            
-            print(response)
-            sys.stdout.flush()
-            
+            line = input().strip()
+            brain.handle_command(line)
         except EOFError:
             break
-        except Exception as e:
-            print(f"ERROR {str(e)}")
-            sys.stdout.flush()
 
 if __name__ == "__main__":
     main()
