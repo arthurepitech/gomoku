@@ -24,7 +24,7 @@ run:
 clean:
 	rm -f $(NAME)
 	rm -f $(NAME_EXE)
-	rm -f $(NAME_EXE).spec	
+	rm -f *.spec
 
 fclean: clean
 	rm -rf $(VENV)
