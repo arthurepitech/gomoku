@@ -40,4 +40,18 @@ class GomokuProtocol:
                 return self.ai.calculate_move()
             return "ERROR message - invalid coordinates"
         except (ValueError, IndexError):
-            return "ERROR message - invalid input" 
+            return "ERROR message - invalid input"
+            
+    def handle_about(self):
+        return 'name="PythonGomoku", version="1.0", author="Student", country="France"'
+
+    def handle_begin(self):
+        move = "10,10"
+        self.board.place_stone(10, 10, 1)
+        return move
+
+    def handle_info(self, params):
+        return "OK"
+
+    def handle_end(self):
+        return "OK"

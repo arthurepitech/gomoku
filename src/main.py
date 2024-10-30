@@ -20,13 +20,16 @@ def main():
                 response = protocol.handle_board()
             elif command.startswith("TURN"):
                 response = protocol.handle_turn(command)
+            elif command.startswith("INFO"):
+                params = command.split(maxsplit=1)[1] if len(command.split()) > 1 else ""
+                response = protocol.handle_info(params)
             elif command == "BEGIN":
-                response = "10,10"
-            elif command == "INFO":
-                response = "OK"
+                response = protocol.handle_begin()
             elif command == "END":
                 response = "OK"
                 break
+            elif command == "ABOUT":
+                response = protocol.handle_about()
             else:
                 response = "ERROR message - unknown command"
             

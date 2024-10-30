@@ -15,7 +15,11 @@ class MinimaxAI:
         if winning_move:
             return f"{winning_move[0]},{winning_move[1]}"
             
-        depth = 3
+        blocking_move = self.find_blocking_move()
+        if blocking_move:
+            return f"{blocking_move[0]},{blocking_move[1]}"
+            
+        depth = 2
         best_score = float('-inf')
         best_move = None
         
@@ -23,7 +27,7 @@ class MinimaxAI:
             for x in range(self.board.size):
                 if self.board.get_stone(x, y) == 0 and self.has_neighbor(x, y):
                     self.board.place_stone(x, y, 1)
-                    score = self.minimax(depth - 1, False)
+                    score = self.minimax(depth - 1, False, float('-inf'), float('inf'))
                     self.board.place_stone(x, y, 0)
                     
                     if score > best_score:
@@ -32,7 +36,18 @@ class MinimaxAI:
         
         if best_move:
             return f"{best_move[0]},{best_move[1]}"
-        return "ERROR message - no valid move"
+        return "10,10"
+
+    def find_blocking_move(self):
+        for y in range(self.board.size):
+            for x in range(self.board.size):
+                if self.board.get_stone(x, y) == 0:
+                    self.board.place_stone(x, y, 2)
+                    if self.check_win(x, y):
+                        self.board.place_stone(x, y, 0)
+                        return (x, y)
+                    self.board.place_stone(x, y, 0)
+        return None
 
     def minimax(self, depth, is_maximizing, alpha=float('-inf'), beta=float('inf')):
         if depth == 0:
