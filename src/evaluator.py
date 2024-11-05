@@ -4,13 +4,13 @@ from typing import List, Tuple
 from board import Board, Player
 
 class Evaluator:
-    FIVE = 1000000
-    OPEN_FOUR = 500000
-    FOUR = 100000
-    OPEN_THREE = 50000
-    THREE = 10000
-    OPEN_TWO = 5000
-    TWO = 1000
+    FIVE = 10000000
+    OPEN_FOUR = 1000000
+    FOUR = 500000
+    OPEN_THREE = 100000
+    THREE = 50000
+    OPEN_TWO = 10000
+    TWO = 5000
     
     _pattern_cache = {}
     
@@ -73,23 +73,36 @@ class Evaluator:
         distance_to_center = abs(x - center_x) + abs(y - center_y)
         center_bonus = max(0, (15 - distance_to_center) * 200)
                 
+        # Ajout d'un bonus pour les menaces immédiates
+        threat_bonus = 0
+        if count >= 3:
+            if open_ends == 2:
+                threat_bonus = Evaluator.OPEN_FOUR
+            elif open_ends == 1:
+                threat_bonus = Evaluator.FOUR
+                
+        # Bonus défensif plus agressif
+        defensive_bonus = 0
+        if player == Player.OPPONENT and count >= 3:
+            defensive_bonus = Evaluator.OPEN_FOUR * 2
+                
         if count >= 4:
             result = Evaluator.FIVE
         elif count == 3:
             if open_ends == 2:
-                result = Evaluator.OPEN_FOUR + center_bonus - distance_penalty
+                result = Evaluator.OPEN_FOUR + center_bonus - distance_penalty + threat_bonus + defensive_bonus
             elif open_ends == 1:
-                result = Evaluator.FOUR + center_bonus - distance_penalty
+                result = Evaluator.FOUR + center_bonus - distance_penalty + threat_bonus + defensive_bonus
         elif count == 2:
             if open_ends == 2:
-                result = Evaluator.OPEN_THREE + center_bonus - distance_penalty
+                result = Evaluator.OPEN_THREE + center_bonus - distance_penalty + threat_bonus + defensive_bonus
             elif open_ends == 1:
-                result = Evaluator.THREE + center_bonus - distance_penalty
+                result = Evaluator.THREE + center_bonus - distance_penalty + threat_bonus + defensive_bonus
         elif count == 1:
             if open_ends == 2:
-                result = Evaluator.OPEN_TWO + center_bonus - distance_penalty
+                result = Evaluator.OPEN_TWO + center_bonus - distance_penalty + threat_bonus + defensive_bonus
             elif open_ends == 1:
-                result = Evaluator.TWO + center_bonus - distance_penalty
+                result = Evaluator.TWO + center_bonus - distance_penalty + threat_bonus + defensive_bonus
         else:
             result = center_bonus
         
@@ -117,3 +130,23 @@ class Evaluator:
             for x in range(board.size):
                 score += Evaluator.evaluate_position(board, x, y)
         return score
+
+    def evaluate_move(self, x: int, y: int) -> float:
+        score = 0
+        
+        directions = [(0,1), (1,0), (1,1), (1,-1)]
+        for dx, dy in directions:
+            ally_count = self.count_stones(x, y, dx, dy, Player.ME)
+            enemy_count = self.count_stones(x, y, dx, dy, Player.OPPONENT)
+            
+            if enemy_count >= 3:
+                score += self.pattern_weights["FOUR"]
+
+            if ally_count >= 3:
+                score += self.pattern_weights["OPEN_FOUR"]
+                
+            center_dist = abs(x - self.board.size//2) + abs(y - self.board.size//2)
+            score += (self.board.size - center_dist) * 10
+            
+            if self.has_neighbor(x, y, 2):
+                score += 500

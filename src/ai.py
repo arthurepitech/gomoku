@@ -8,10 +8,18 @@ from evaluator import Evaluator
 class AI:
     def __init__(self, board: Board):
         self.board = board
-        self.max_depth = 4
+        self.max_depth = 5
         self.time_limit = 4.8
         self.start_time = 0
-        self.transposition_table = {}
+        self.pattern_weights = {
+            "FIVE": 1000000,
+            "OPEN_FOUR": 100000,
+            "FOUR": 10000,
+            "OPEN_THREE": 5000,
+            "THREE": 1000,
+            "OPEN_TWO": 100,
+            "TWO": 10
+        }
         
     def get_board_hash(self) -> str:
         return str(hash(tuple(tuple(row) for row in self.board.board)))
@@ -47,9 +55,7 @@ class AI:
                 
             moves_with_scores = []
             for x, y in possible_moves:
-                self.board.put_stone(x, y, Player.ME)
-                score = self.minimax(1, float('-inf'), float('inf'), False)
-                self.board.remove_stone(x, y)
+                score = self.evaluate_move(x, y)
                 moves_with_scores.append((score, x, y))
                 
             moves_with_scores.sort(reverse=True)
