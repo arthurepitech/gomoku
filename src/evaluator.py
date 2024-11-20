@@ -202,21 +202,20 @@ class Evaluator:
                         blocks += 1
                         break
             
-            # Évaluation des menaces
-            if count >= 4:  # Quatre pierres alignées
+            if count >= 4:
                 if blocks == 0:
-                    threat_score += Evaluator.OPEN_FOUR * 3  # Menace critique
+                    threat_score += Evaluator.OPEN_FOUR * 3
                 elif blocks == 1:
                     threat_score += Evaluator.FOUR * 2
-            elif count == 3:  # Trois pierres alignées
+            elif count == 3:
                 if blocks == 0:
                     if spaces >= 2:
-                        threat_score += Evaluator.OPEN_THREE * 2  # Menace double
+                        threat_score += Evaluator.OPEN_THREE * 2
                     else:
                         threat_score += Evaluator.OPEN_THREE
                 elif blocks == 1 and spaces >= 1:
                     threat_score += Evaluator.THREE
-            elif count == 2:  # Deux pierres alignées
+            elif count == 2:
                 if blocks == 0 and spaces >= 2:
                     threat_score += Evaluator.OPEN_TWO * 1.5
                     
@@ -267,9 +266,7 @@ class Evaluator:
         directions = [(1,0), (0,1), (1,1), (1,-1)]
         
         for dx, dy in directions:
-            # Analyse dans les deux directions
             for direction in [1, -1]:
-                # Analyse des séquences de l'adversaire
                 opponent_sequence = []
                 empty_count = 0
                 
@@ -286,18 +283,14 @@ class Evaluator:
                     elif stone != Player.OPPONENT:
                         break
 
-                # Évaluation des menaces
                 opponent_count = opponent_sequence.count(Player.OPPONENT)
                 
-                # Menaces critiques (priorité maximale)
                 if opponent_count == 4:
                     defensive_score += Evaluator.FIVE * 3
                 elif opponent_count == 3 and empty_count == 1:
                     defensive_score += Evaluator.OPEN_FOUR * 2
-                # Menaces sérieuses
                 elif opponent_count == 3 and empty_count >= 2:
                     defensive_score += Evaluator.OPEN_THREE * 1.5
-                # Menaces potentielles
                 elif opponent_count == 2 and empty_count >= 2:
                     defensive_score += Evaluator.OPEN_TWO
 
