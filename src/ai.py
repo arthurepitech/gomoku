@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import time
-from typing import Tuple, Optional
+from typing import Tuple, Optional, Set
 from board import Board, Player
 from evaluator import Evaluator
 
@@ -18,7 +18,11 @@ class AI:
             "OPEN_THREE": 50000,
             "THREE": 10000,
             "OPEN_TWO": 1000,
-            "TWO": 100
+            "TWO": 100,
+            "DEFENSIVE_MULTIPLIER": 2.5,
+            "OFFENSIVE_MULTIPLIER": 1.8,
+            "CENTER_WEIGHT": 1.5,
+            "THREAT_CHAIN_BONUS": 2.0
         }
 
     def get_board_hash(self) -> str:
@@ -142,3 +146,29 @@ class AI:
                 if beta <= alpha:
                     break
             return min_eval
+
+    def check_winning_moves(self, possible_moves: Set[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+
+        for x, y in possible_moves:
+            self.board.put_stone(x, y, Player.ME)
+            if self.board.check_win(x, y):
+                self.board.remove_stone(x, y)
+                return (x, y)
+            self.board.remove_stone(x, y)
+        return None
+
+    def check_critical_threats(self, possible_moves: Set[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+
+        for x, y in possible_moves:
+            self.board.put_stone(x, y, Player.OPPONENT)
+            if self.board.check_win(x, y):
+                self.board.remove_stone(x, y)
+                return (x, y)
+            
+            threat_score = Evaluator.evaluate_threats(self.board, x, y, Player.OPPONENT)
+            if threat_score >= Evaluator.OPEN_FOUR * 2:
+                self.board.remove_stone(x, y)
+                return (x, y)
+            
+            self.board.remove_stone(x, y)
+        return None

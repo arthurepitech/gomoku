@@ -178,6 +178,9 @@ class Evaluator:
             blocks = 0
             
             for direction in [1, -1]:
+                consecutive = 0
+                space_found = False
+                
                 for i in range(1, 5):
                     nx, ny = x + dx*i*direction, y + dy*i*direction
                     if not (0 <= nx < board.size and 0 <= ny < board.size):
@@ -185,21 +188,37 @@ class Evaluator:
                         break
                         
                     if board.board[ny][nx] == player:
+                        if space_found:
+                            threat_score += Evaluator.THREE * 1.5
+                        consecutive += 1
                         count += 1
                     elif board.board[ny][nx] == Player.EMPTY:
-                        spaces += 1
-                        break
+                        if not space_found and consecutive >= 2:
+                            space_found = True
+                            spaces += 1
+                        else:
+                            break
                     else:
                         blocks += 1
                         break
-                        
-            if player == Player.OPPONENT:
-                if count >= 3 and blocks == 0:
-                    threat_score += Evaluator.OPEN_FOUR * 2
-                elif count >= 3 and blocks == 1:
-                    threat_score += Evaluator.FOUR
-                elif count == 2 and blocks == 0:
-                    threat_score += Evaluator.OPEN_THREE
+            
+            # Évaluation des menaces
+            if count >= 4:  # Quatre pierres alignées
+                if blocks == 0:
+                    threat_score += Evaluator.OPEN_FOUR * 3  # Menace critique
+                elif blocks == 1:
+                    threat_score += Evaluator.FOUR * 2
+            elif count == 3:  # Trois pierres alignées
+                if blocks == 0:
+                    if spaces >= 2:
+                        threat_score += Evaluator.OPEN_THREE * 2  # Menace double
+                    else:
+                        threat_score += Evaluator.OPEN_THREE
+                elif blocks == 1 and spaces >= 1:
+                    threat_score += Evaluator.THREE
+            elif count == 2:  # Deux pierres alignées
+                if blocks == 0 and spaces >= 2:
+                    threat_score += Evaluator.OPEN_TWO * 1.5
                     
         return threat_score
 
