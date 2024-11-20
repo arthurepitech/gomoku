@@ -4,13 +4,13 @@ from typing import List, Tuple
 from board import Board, Player
 
 class Evaluator:
-    FIVE = 10000000
-    OPEN_FOUR = 1000000
-    FOUR = 500000
-    OPEN_THREE = 100000
-    THREE = 50000
-    OPEN_TWO = 10000
-    TWO = 5000
+    FIVE = 20000000
+    OPEN_FOUR = 5000000
+    FOUR = 2000000
+    OPEN_THREE = 1000000
+    THREE = 200000
+    OPEN_TWO = 50000
+    TWO = 20000
 
     _pattern_cache = {}
 
@@ -73,7 +73,6 @@ class Evaluator:
         distance_to_center = abs(x - center_x) + abs(y - center_y)
         center_bonus = max(0, (15 - distance_to_center) * 200)
 
-        # Ajout d'un bonus pour les menaces immédiates
         threat_bonus = 0
         if count >= 3:
             if open_ends == 2:
@@ -81,10 +80,15 @@ class Evaluator:
             elif open_ends == 1:
                 threat_bonus = Evaluator.FOUR
 
-        # Bonus défensif plus agressif
         defensive_bonus = 0
-        if player == Player.OPPONENT and count >= 3:
-            defensive_bonus = Evaluator.OPEN_FOUR * 2
+        if player == Player.OPPONENT:
+            if count >= 3:
+                if open_ends == 2:
+                    defensive_bonus = Evaluator.OPEN_FOUR * 3
+                elif open_ends == 1:
+                    defensive_bonus = Evaluator.FOUR * 2
+            elif count == 2 and open_ends == 2:
+                defensive_bonus = Evaluator.OPEN_THREE * 2
 
         if count >= 4:
             result = Evaluator.FIVE
@@ -120,6 +124,15 @@ class Evaluator:
 
         for dx, dy in directions:
             score += Evaluator.evaluate_direction(board, x, y, dx, dy, player)
+        
+        if player == Player.ME:
+            attack_score = Evaluator.evaluate_attack_sequence(board, x, y, player)
+            score += attack_score * 1.5
+            
+            center_x, center_y = board.size // 2, board.size // 2
+            distance_to_center = abs(x - center_x) + abs(y - center_y)
+            if distance_to_center < 6:
+                score += Evaluator.OPEN_TWO * (6 - distance_to_center)
 
         return score if player == Player.ME else -score
 
@@ -150,3 +163,78 @@ class Evaluator:
 
             if self.has_neighbor(x, y, 2):
                 score += 500
+
+    @staticmethod
+    def evaluate_threats(board: Board, x: int, y: int, player: Player) -> int:
+        threat_score = 0
+        directions = [(1,0), (0,1), (1,1), (1,-1)]
+        
+        for dx, dy in directions:
+            count = 1
+            spaces = 0
+            blocks = 0
+            
+            for direction in [1, -1]:
+                for i in range(1, 5):
+                    nx, ny = x + dx*i*direction, y + dy*i*direction
+                    if not (0 <= nx < board.size and 0 <= ny < board.size):
+                        blocks += 1
+                        break
+                        
+                    if board.board[ny][nx] == player:
+                        count += 1
+                    elif board.board[ny][nx] == Player.EMPTY:
+                        spaces += 1
+                        break
+                    else:
+                        blocks += 1
+                        break
+                        
+            if player == Player.OPPONENT:
+                if count >= 3 and blocks == 0:
+                    threat_score += Evaluator.OPEN_FOUR * 2
+                elif count >= 3 and blocks == 1:
+                    threat_score += Evaluator.FOUR
+                elif count == 2 and blocks == 0:
+                    threat_score += Evaluator.OPEN_THREE
+                    
+        return threat_score
+
+    @staticmethod
+    def evaluate_attack_sequence(board: Board, x: int, y: int, player: Player) -> int:
+        attack_score = 0
+        directions = [(1,0), (0,1), (1,1), (1,-1)]
+        
+        for dx, dy in directions:
+            consecutive = 0
+            gaps = 0
+            sequence = []
+            
+            for direction in [1, -1]:
+                for i in range(1, 5):
+                    nx, ny = x + dx*i*direction, y + dy*i*direction
+                    if not (0 <= nx < board.size and 0 <= ny < board.size):
+                        break
+                        
+                    stone = board.board[ny][nx]
+                    sequence.append(stone)
+                    
+                    if stone == player:
+                        consecutive += 1
+                    elif stone == Player.EMPTY:
+                        gaps += 1
+                        if gaps > 1:
+                            break
+                    else:
+                        break
+            
+            if consecutive >= 3:
+                if gaps == 0:
+                    attack_score += Evaluator.OPEN_FOUR * 2
+                elif gaps == 1:
+                    attack_score += Evaluator.FOUR * 1.5
+                    
+            elif consecutive == 2 and gaps <= 1:
+                attack_score += Evaluator.OPEN_THREE * 1.2
+
+        return attack_score
