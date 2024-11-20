@@ -37,6 +37,7 @@ class AI:
 
             possible_moves = self.board.get_neighbors(distance=2)
             
+            # 1. Vérification des coups gagnants immédiats
             for x, y in possible_moves:
                 self.board.put_stone(x, y, Player.ME)
                 if self.board.check_win(x, y):
@@ -44,16 +45,43 @@ class AI:
                     return (x, y)
                 self.board.remove_stone(x, y)
 
-            moves_with_scores = []
+            # 2. Vérification des menaces critiques de l'adversaire
+            defensive_moves = []
+            for x, y in possible_moves:
+                self.board.put_stone(x, y, Player.OPPONENT)
+                if self.board.check_win(x, y):
+                    self.board.remove_stone(x, y)
+                    return (x, y)  # Bloquer immédiatement une victoire potentielle
+                self.board.remove_stone(x, y)
+
+                # Évaluation des menaces défensives
+                self.board.put_stone(x, y, Player.ME)
+                defensive_score = Evaluator.evaluate_defensive_threats(self.board, x, y)
+                self.board.remove_stone(x, y)
+                
+                if defensive_score > 0:
+                    defensive_moves.append((defensive_score, x, y))
+
+            # 3. Si des menaces défensives existent, choisir la plus critique
+            if defensive_moves:
+                defensive_moves.sort(reverse=True)
+                return defensive_moves[0][1:]
+
+            # 4. Si aucune menace défensive, chercher le meilleur coup offensif
+            offensive_moves = []
             for x, y in possible_moves:
                 self.board.put_stone(x, y, Player.ME)
-                score = Evaluator.evaluate_position(self.board, x, y) * 1.3
-                score += Evaluator.evaluate_attack_sequence(self.board, x, y, Player.ME)
+                
+                # Score offensif combiné
+                position_score = Evaluator.evaluate_position(self.board, x, y)
+                attack_score = Evaluator.evaluate_attack_sequence(self.board, x, y, Player.ME)
+                total_score = position_score * 1.3 + attack_score
+                
                 self.board.remove_stone(x, y)
-                moves_with_scores.append((score, x, y))
+                offensive_moves.append((total_score, x, y))
 
-            moves_with_scores.sort(reverse=True)
-            return moves_with_scores[0][1:]
+            offensive_moves.sort(reverse=True)
+            return offensive_moves[0][1:]
 
         except Exception as e:
             if possible_moves:

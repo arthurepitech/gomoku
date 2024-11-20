@@ -12,7 +12,11 @@ dev:
 
 exe: $(VENV)
 	$(VENV)/bin/pyinstaller --onefile --name $(NAME_EXE) src/main.py
-	mv dist/$(NAME_EXE) ./
+	cp dist/$(NAME_EXE) ./
+
+exe-win:
+	pyinstaller --onefile --name $(NAME_EXE) src/main.py
+	cp dist/$(NAME_EXE) ./
 
 $(VENV):
 	python3 -m venv $(VENV)
@@ -33,4 +37,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all dev exe clean fclean re run
+.PHONY: all dev exe exe-win clean fclean re run

@@ -134,6 +134,9 @@ class Evaluator:
             if distance_to_center < 6:
                 score += Evaluator.OPEN_TWO * (6 - distance_to_center)
 
+            defensive_score = Evaluator.evaluate_defensive_threats(board, x, y)
+            score += defensive_score * 1.2
+
         return score if player == Player.ME else -score
 
     @staticmethod
@@ -238,3 +241,45 @@ class Evaluator:
                 attack_score += Evaluator.OPEN_THREE * 1.2
 
         return attack_score
+
+    @staticmethod
+    def evaluate_defensive_threats(board: Board, x: int, y: int) -> int:
+        defensive_score = 0
+        directions = [(1,0), (0,1), (1,1), (1,-1)]
+        
+        for dx, dy in directions:
+            # Analyse dans les deux directions
+            for direction in [1, -1]:
+                # Analyse des séquences de l'adversaire
+                opponent_sequence = []
+                empty_count = 0
+                
+                for i in range(1, 6):
+                    nx, ny = x + dx*i*direction, y + dy*i*direction
+                    if not (0 <= nx < board.size and 0 <= ny < board.size):
+                        break
+                        
+                    stone = board.board[ny][nx]
+                    opponent_sequence.append(stone)
+                    
+                    if stone == Player.EMPTY:
+                        empty_count += 1
+                    elif stone != Player.OPPONENT:
+                        break
+
+                # Évaluation des menaces
+                opponent_count = opponent_sequence.count(Player.OPPONENT)
+                
+                # Menaces critiques (priorité maximale)
+                if opponent_count == 4:
+                    defensive_score += Evaluator.FIVE * 3
+                elif opponent_count == 3 and empty_count == 1:
+                    defensive_score += Evaluator.OPEN_FOUR * 2
+                # Menaces sérieuses
+                elif opponent_count == 3 and empty_count >= 2:
+                    defensive_score += Evaluator.OPEN_THREE * 1.5
+                # Menaces potentielles
+                elif opponent_count == 2 and empty_count >= 2:
+                    defensive_score += Evaluator.OPEN_TWO
+
+        return defensive_score
