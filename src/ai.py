@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import time
-from typing import Tuple, Optional
+from typing import Tuple, Optional, Set
 from board import Board, Player
 from evaluator import Evaluator
 
@@ -18,7 +18,11 @@ class AI:
             "OPEN_THREE": 50000,
             "THREE": 10000,
             "OPEN_TWO": 1000,
-            "TWO": 100
+            "TWO": 100,
+            "DEFENSIVE_MULTIPLIER": 2.5,
+            "OFFENSIVE_MULTIPLIER": 1.8,
+            "CENTER_WEIGHT": 1.5,
+            "THREAT_CHAIN_BONUS": 2.0
         }
 
     def get_board_hash(self) -> str:
@@ -37,23 +41,33 @@ class AI:
 
             possible_moves = self.board.get_neighbors(distance=2)
             
-            for x, y in possible_moves:
-                self.board.put_stone(x, y, Player.ME)
-                if self.board.check_win(x, y):
-                    self.board.remove_stone(x, y)
-                    return (x, y)
-                self.board.remove_stone(x, y)
+            winning_move = self.check_winning_moves(possible_moves)
+            if winning_move:
+                return winning_move
+
+            critical_defense = self.check_critical_threats(possible_moves)
+            if critical_defense:
+                return critical_defense
 
             moves_with_scores = []
             for x, y in possible_moves:
-                self.board.put_stone(x, y, Player.ME)
-                score = Evaluator.evaluate_position(self.board, x, y) * 1.3
-                score += Evaluator.evaluate_attack_sequence(self.board, x, y, Player.ME)
-                self.board.remove_stone(x, y)
+                score = self.evaluate_move_comprehensive(x, y)
                 moves_with_scores.append((score, x, y))
 
-            moves_with_scores.sort(reverse=True)
-            return moves_with_scores[0][1:]
+            top_moves = sorted(moves_with_scores, reverse=True)[:5]
+            best_move = None
+            best_score = float('-inf')
+
+            for _, x, y in top_moves:
+                self.board.put_stone(x, y, Player.ME)
+                score = self.minimax(3, float('-inf'), float('inf'), False)
+                self.board.remove_stone(x, y)
+                
+                if score > best_score:
+                    best_score = score
+                    best_move = (x, y)
+
+            return best_move if best_move else moves_with_scores[0][1:]
 
         except Exception as e:
             if possible_moves:
@@ -114,3 +128,29 @@ class AI:
                 if beta <= alpha:
                     break
             return min_eval
+
+    def check_winning_moves(self, possible_moves: Set[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+
+        for x, y in possible_moves:
+            self.board.put_stone(x, y, Player.ME)
+            if self.board.check_win(x, y):
+                self.board.remove_stone(x, y)
+                return (x, y)
+            self.board.remove_stone(x, y)
+        return None
+
+    def check_critical_threats(self, possible_moves: Set[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+
+        for x, y in possible_moves:
+            self.board.put_stone(x, y, Player.OPPONENT)
+            if self.board.check_win(x, y):
+                self.board.remove_stone(x, y)
+                return (x, y)
+            
+            threat_score = Evaluator.evaluate_threats(self.board, x, y, Player.OPPONENT)
+            if threat_score >= Evaluator.OPEN_FOUR * 2:
+                self.board.remove_stone(x, y)
+                return (x, y)
+            
+            self.board.remove_stone(x, y)
+        return None
