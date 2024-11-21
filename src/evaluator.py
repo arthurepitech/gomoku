@@ -124,11 +124,11 @@ class Evaluator:
 
         for dx, dy in directions:
             score += Evaluator.evaluate_direction(board, x, y, dx, dy, player)
-        
+
         if player == Player.ME:
             attack_score = Evaluator.evaluate_attack_sequence(board, x, y, player)
             score += attack_score * 1.5
-            
+
             center_x, center_y = board.size // 2, board.size // 2
             distance_to_center = abs(x - center_x) + abs(y - center_y)
             if distance_to_center < 6:
@@ -171,12 +171,12 @@ class Evaluator:
     def evaluate_threats(board: Board, x: int, y: int, player: Player) -> int:
         threat_score = 0
         directions = [(1,0), (0,1), (1,1), (1,-1)]
-        
+
         for dx, dy in directions:
             count = 1
             spaces = 0
             blocks = 0
-            
+
             sequence = []
             for direction in [1, -1]:
                 for i in range(1, 6):
@@ -184,10 +184,10 @@ class Evaluator:
                     if not (0 <= nx < board.size and 0 <= ny < board.size):
                         blocks += 1
                         break
-                        
+
                     stone = board.board[ny][nx]
                     sequence.append(stone)
-                    
+
                     if stone == player:
                         count += 1
                     elif stone == Player.EMPTY:
@@ -198,7 +198,7 @@ class Evaluator:
                     else:
                         blocks += 1
                         break
-            
+
             if count >= 4:
                 if blocks == 0:
                     threat_score += Evaluator.OPEN_FOUR * 4
@@ -329,19 +329,15 @@ class Evaluator:
         defensive_score = 0
         directions = [(1,0), (0,1), (1,1), (1,-1)]
         
-        # Analyse des menaces dans toutes les directions
         for dx, dy in directions:
-            # Analyse vers l'avant
             forward_threat = 0
             forward_space = 0
             forward_stones = []
             
-            # Analyse vers l'arrière
             backward_threat = 0
             backward_space = 0
             backward_stones = []
             
-            # Analyse avant
             for i in range(1, 5):
                 nx, ny = x + dx*i, y + dy*i
                 if not (0 <= nx < board.size and 0 <= ny < board.size):
@@ -357,7 +353,6 @@ class Evaluator:
                 else:
                     break
                 
-            # Analyse arrière
             for i in range(1, 5):
                 nx, ny = x - dx*i, y - dy*i
                 if not (0 <= nx < board.size and 0 <= ny < board.size):
@@ -373,11 +368,9 @@ class Evaluator:
                 else:
                     break
 
-            # Évaluation des menaces combinées
             total_threat = forward_threat + backward_threat
             total_space = forward_space + backward_space
             
-            # Calcul du score défensif
             if total_threat >= 3:
                 if total_space >= 2:
                     defensive_score += Evaluator.OPEN_FOUR * 3
@@ -389,7 +382,6 @@ class Evaluator:
                 elif total_space >= 1:
                     defensive_score += Evaluator.THREE * 1.5
             
-            # Bonus pour les positions qui bloquent plusieurs directions
             if forward_threat > 0 and backward_threat > 0:
                 defensive_score *= 1.5
 
@@ -397,12 +389,10 @@ class Evaluator:
 
     @staticmethod
     def analyze_sequence(board: Board, x: int, y: int, dx: int, dy: int, length: int = 6) -> dict:
-        """Analyse détaillée d'une séquence dans une direction donnée"""
         sequence = []
         spaces_before = []
         spaces_after = []
         
-        # Analyse vers l'avant
         for i in range(1, length):
             nx, ny = x + dx*i, y + dy*i
             if not (0 <= nx < board.size and 0 <= ny < board.size):
@@ -415,7 +405,6 @@ class Evaluator:
                 if stone != Player.OPPONENT:
                     break
                 
-        # Analyse vers l'arrière
         for i in range(1, length):
             nx, ny = x - dx*i, y - dy*i
             if not (0 <= nx < board.size and 0 <= ny < board.size):
@@ -439,7 +428,6 @@ class Evaluator:
 
     @staticmethod
     def evaluate_defensive_sequence(board: Board, x: int, y: int) -> int:
-        """Évaluation approfondie des séquences défensives"""
         max_threat = 0
         critical_points = []
         directions = [(1,0), (0,1), (1,1), (1,-1)]
@@ -447,11 +435,10 @@ class Evaluator:
         for dx, dy in directions:
             seq_data = Evaluator.analyze_sequence(board, x, y, dx, dy)
             
-            # Détection des menaces critiques
             if seq_data["opponent_count"] >= 3:
                 if seq_data["is_open"]:
                     if seq_data["opponent_count"] == 4:
-                        return Evaluator.FIVE * 2  # Menace critique immédiate
+                        return Evaluator.FIVE * 2
                     elif seq_data["opponent_count"] == 3:
                         max_threat = max(max_threat, Evaluator.OPEN_FOUR * 1.5)
                         critical_points.extend(seq_data["spaces_before"])
@@ -466,16 +453,13 @@ class Evaluator:
 
     @staticmethod
     def detect_critical_patterns(board: Board, x: int, y: int) -> List[dict]:
-        """Détecte les patterns critiques nécessitant une défense immédiate"""
         patterns = []
         directions = [(1,0), (0,1), (1,1), (1,-1)]
         
         for dx, dy in directions:
-            # Analyse dans les deux directions
             forward_stones = []
             backward_stones = []
             
-            # Analyse vers l'avant
             for i in range(1, 5):
                 nx, ny = x + dx*i, y + dy*i
                 if not (0 <= nx < board.size and 0 <= ny < board.size):
@@ -483,7 +467,6 @@ class Evaluator:
                 stone = board.board[ny][nx]
                 forward_stones.append(stone)
                 
-            # Analyse vers l'arrière
             for i in range(1, 5):
                 nx, ny = x - dx*i, y - dy*i
                 if not (0 <= nx < board.size and 0 <= ny < board.size):
@@ -491,10 +474,8 @@ class Evaluator:
                 stone = board.board[ny][nx]
                 backward_stones.insert(0, stone)
                 
-            # Analyse des patterns critiques
             full_sequence = backward_stones + [board.board[y][x]] + forward_stones
             
-            # Détection des patterns dangereux
             opponent_stones = full_sequence.count(Player.OPPONENT)
             empty_spaces = full_sequence.count(Player.EMPTY)
             
@@ -512,19 +493,16 @@ class Evaluator:
 
     @staticmethod
     def detect_dangerous_alignments(board: Board, x: int, y: int) -> List[dict]:
-        """Détecte précisément les alignements dangereux de l'adversaire"""
         alignments = []
         directions = [(1,0), (0,1), (1,1), (1,-1)]
         
         for dx, dy in directions:
-            # Analyse complète de la ligne dans les deux directions
             opponent_count = 0
             empty_positions = []
             blocked_ends = 0
             sequence = []
             
-            # Analyse vers l'avant
-            for i in range(-4, 5):  # Élargissement de la zone d'analyse
+            for i in range(-4, 5):
                 nx, ny = x + dx*i, y + dy*i
                 if not (0 <= nx < board.size and 0 <= ny < board.size):
                     blocked_ends += 1
@@ -540,28 +518,22 @@ class Evaluator:
                 else:
                     blocked_ends += 1
 
-            # Si séquence dangereuse détectée
             if opponent_count >= 3:
-                # Analyse des espaces critiques
                 critical_spaces = []
                 for i, (stone, pos) in enumerate(sequence):
                     if stone == Player.EMPTY:
                         threat_level = 0
-                        # Vérifier si cet espace peut compléter une séquence gagnante
                         virtual_sequence = [s for s, _ in sequence]
                         virtual_sequence[i] = Player.OPPONENT
                         
-                        # Compter les pions adverses consécutifs autour de cette position
                         consecutive_left = 0
                         consecutive_right = 0
                         idx = i
                         
-                        # Compte à gauche
                         while idx > 0 and virtual_sequence[idx-1] == Player.OPPONENT:
                             consecutive_left += 1
                             idx -= 1
                             
-                        # Compte à droite
                         idx = i
                         while idx < len(virtual_sequence)-1 and virtual_sequence[idx+1] == Player.OPPONENT:
                             consecutive_right += 1
@@ -569,14 +541,13 @@ class Evaluator:
                         
                         total_consecutive = consecutive_left + consecutive_right + 1
                         
-                        # Évaluation de la menace
                         if total_consecutive >= 4:
-                            threat_level = 100  # Menace critique immédiate
+                            threat_level = 100
                         elif total_consecutive == 3:
                             if blocked_ends == 0:
-                                threat_level = 80  # Très haute menace
+                                threat_level = 80
                             else:
-                                threat_level = 60  # Menace sérieuse
+                                threat_level = 60
                         
                         if threat_level > 0:
                             critical_spaces.append({
@@ -599,7 +570,6 @@ class Evaluator:
 
     @staticmethod
     def evaluate_defensive_priority(board: Board, x: int, y: int) -> Tuple[int, List[Tuple[int, int]]]:
-        """Évalue la priorité défensive et retourne les positions critiques à bloquer"""
         alignments = Evaluator.detect_dangerous_alignments(board, x, y)
         if not alignments:
             return (0, [])
@@ -612,13 +582,11 @@ class Evaluator:
                 pos = space["position"]
                 priority = space["threat_level"]
                 
-                # Ajustements de priorité basés sur des facteurs supplémentaires
                 if space["consecutive_stones"] >= 4:
-                    priority *= 2  # Double priorité pour les menaces immédiates
+                    priority *= 2
                 elif space["consecutive_stones"] == 3 and space["is_open"]:
-                    priority *= 1.5  # Bonus pour les menaces ouvertes
-                    
-                # Vérification des menaces multiples
+                    priority *= 1.5
+
                 other_threats = 0
                 board.put_stone(pos[0], pos[1], Player.OPPONENT)
                 for dx, dy in [(1,0), (0,1), (1,1), (1,-1)]:
@@ -627,7 +595,6 @@ class Evaluator:
                             other_threats += 1
                 board.remove_stone(pos[0], pos[1])
                 
-                # Bonus pour les positions bloquant plusieurs menaces
                 priority *= (1 + 0.5 * other_threats)
                 
                 if priority > max_priority:
@@ -640,10 +607,9 @@ class Evaluator:
 
     @staticmethod
     def check_direction_threat(board: Board, x: int, y: int, dx: int, dy: int) -> bool:
-        """Vérifie si une direction contient une menace"""
         opponent_count = 0
         empty_count = 0
-        
+
         for direction in [-1, 1]:
             for i in range(1, 5):
                 nx, ny = x + dx*i*direction, y + dy*i*direction
@@ -654,9 +620,9 @@ class Evaluator:
                     opponent_count += 1
                 elif stone == Player.EMPTY:
                     empty_count += 1
-                    if empty_count > 2:  # Trop d'espaces vides
+                    if empty_count > 2:
                         break
                 else:
                     break
-                
+
         return opponent_count >= 2 and empty_count >= 1
