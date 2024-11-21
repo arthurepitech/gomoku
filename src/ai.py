@@ -19,10 +19,10 @@ class AI:
             "THREE": 50000,
             "OPEN_TWO": 5000,
             "TWO": 1000,
-            "DEFENSIVE_MULTIPLIER": 4.0,
-            "OFFENSIVE_MULTIPLIER": 2.5,
-            "CENTER_WEIGHT": 3.0,
-            "THREAT_CHAIN_BONUS": 3.0
+            "DEFENSIVE_MULTIPLIER": 6.0,
+            "OFFENSIVE_MULTIPLIER": 1.5,
+            "CENTER_WEIGHT": 2.0,
+            "THREAT_CHAIN_BONUS": 2.5
         }
 
     def get_board_hash(self) -> str:
@@ -41,21 +41,51 @@ class AI:
 
             possible_moves = self.board.get_neighbors(distance=2)
             
-            # Analyse approfondie de l'état du jeu
-            game_state = self.analyze_game_state()
-            
-            # Vérification des coups gagnants immédiats
+            # Vérification prioritaire des coups gagnants
             winning_move = self.check_winning_moves(possible_moves)
             if winning_move:
                 return winning_move
-
-            # Adaptation de la stratégie selon l'état du jeu
-            if game_state["phase"] == "EARLY_GAME":
-                return self.get_early_game_move(possible_moves)
-            elif game_state["phase"] == "MID_GAME":
-                return self.get_mid_game_move(possible_moves, game_state)
-            else:  # LATE_GAME
-                return self.get_late_game_move(possible_moves, game_state)
+            
+            # Vérification des menaces critiques avec priorité accrue
+            critical_move = None
+            max_critical_score = 0
+            
+            for x, y in possible_moves:
+                critical_score = self.detect_critical_patterns(x, y)
+                defensive_position_score = self.evaluate_defensive_position(x, y)
+                total_critical_score = critical_score + defensive_position_score
+                
+                if total_critical_score > max_critical_score:
+                    max_critical_score = total_critical_score
+                    critical_move = (x, y)
+                
+            if max_critical_score >= self.pattern_weights["OPEN_THREE"]:  # Seuil abaissé pour plus de réactivité
+                return critical_move
+            
+            # Évaluation normale avec priorité défensive
+            best_move = None
+            best_score = float('-inf')
+            
+            for x, y in possible_moves:
+                self.board.put_stone(x, y, Player.ME)
+                
+                defense_score = self.detect_critical_patterns(x, y) * 1.5
+                position_score = Evaluator.evaluate_position(self.board, x, y)
+                defensive_position_score = self.evaluate_defensive_position(x, y)
+                
+                total_score = (
+                    defense_score * self.pattern_weights["DEFENSIVE_MULTIPLIER"] +
+                    position_score +
+                    defensive_position_score * 1.2
+                )
+                
+                self.board.remove_stone(x, y)
+                
+                if total_score > best_score:
+                    best_score = total_score
+                    best_move = (x, y)
+                
+            return best_move
 
         except Exception as e:
             if possible_moves:
@@ -458,3 +488,148 @@ class AI:
                 
         self.board.remove_stone(x, y)
         return False
+
+    def evaluate_threat_chains(self, x: int, y: int) -> int:
+        """Évalue les chaînes de menaces connectées"""
+        score = 0
+        directions = [(1,0), (0,1), (1,1), (1,-1)]
+        
+        # Vérifier les menaces dans chaque direction
+        for dx, dy in directions:
+            consecutive = 1
+            spaces = 0
+            blocked = 0
+            threats = []
+            
+            # Analyser dans les deux sens
+            for direction in [-1, 1]:
+                for i in range(1, 5):
+                    nx, ny = x + dx*i*direction, y + dy*i*direction
+                    if not (0 <= nx < self.board.size and 0 <= ny < self.board.size):
+                        blocked += 1
+                        break
+                        
+                    stone = self.board.board[ny][nx]
+                    if stone == Player.ME:
+                        consecutive += 1
+                    elif stone == Player.EMPTY:
+                        if spaces < 2:
+                            spaces += 1
+                            threats.append((nx, ny))
+                        else:
+                            break
+                    else:
+                        blocked += 1
+                        break
+            
+            # Évaluer la qualité de la menace
+            if consecutive >= 4:
+                score += self.pattern_weights["FIVE"] * 2
+            elif consecutive == 3:
+                if blocked == 0:
+                    score += self.pattern_weights["OPEN_FOUR"] * 1.5
+                elif blocked == 1:
+                    score += self.pattern_weights["FOUR"]
+            elif consecutive == 2:
+                if blocked == 0 and spaces >= 2:
+                    score += self.pattern_weights["OPEN_THREE"] * 1.2
+                
+            # Bonus pour les menaces connectées
+            if len(threats) >= 2:
+                score *= self.pattern_weights["THREAT_CHAIN_BONUS"]
+            
+        return score
+
+    def detect_critical_patterns(self, x: int, y: int) -> float:
+        score = 0
+        directions = [(1,0), (0,1), (1,1), (1,-1)]
+        
+        # Test de la position en tant que pierre adverse
+        self.board.put_stone(x, y, Player.OPPONENT)
+        
+        # Analyse des menaces immédiates
+        if self.board.check_win(x, y):
+            self.board.remove_stone(x, y)
+            return self.pattern_weights["FIVE"] * 4  # Priorité maximale pour bloquer une victoire
+        
+        for dx, dy in directions:
+            consecutive = 1
+            open_ends = 0
+            spaces_before = 0
+            spaces_after = 0
+            
+            # Analyse bidirectionnelle
+            for direction in [-1, 1]:
+                space_count = 0
+                for i in range(1, 6):
+                    nx, ny = x + dx*i*direction, y + dy*i*direction
+                    if not (0 <= nx < self.board.size and 0 <= ny < self.board.size):
+                        break
+                        
+                    stone = self.board.board[ny][nx]
+                    if stone == Player.OPPONENT:
+                        consecutive += 1
+                    elif stone == Player.EMPTY:
+                        if space_count < 2:
+                            space_count += 1
+                            if direction == -1:
+                                spaces_before += 1
+                            else:
+                                spaces_after += 1
+                            open_ends += 1
+                        break
+                    else:
+                        break
+            
+            # Évaluation améliorée des menaces
+            if consecutive >= 4:
+                score += self.pattern_weights["FIVE"] * 3
+            elif consecutive == 3:
+                if open_ends == 2:
+                    score += self.pattern_weights["OPEN_FOUR"] * 2.5
+                elif open_ends == 1:
+                    score += self.pattern_weights["FOUR"] * 2
+                if spaces_before == 1 and spaces_after == 1:
+                    score *= 1.5  # Bonus pour les menaces flexibles
+            elif consecutive == 2:
+                if open_ends == 2:
+                    score += self.pattern_weights["OPEN_THREE"] * 2
+                    if spaces_before >= 1 and spaces_after >= 1:
+                        score *= 1.3  # Bonus pour les menaces potentielles
+                    
+        self.board.remove_stone(x, y)
+        return score
+
+    def evaluate_defensive_position(self, x: int, y: int) -> float:
+        score = 0
+        directions = [(1,0), (0,1), (1,1), (1,-1)]
+        
+        # Vérifier si la position bloque plusieurs lignes d'attaque
+        blocking_lines = 0
+        for dx, dy in directions:
+            opponent_stones = 0
+            for direction in [-1, 1]:
+                for i in range(1, 4):
+                    nx, ny = x + dx*i*direction, y + dy*i*direction
+                    if not (0 <= nx < self.board.size and 0 <= ny < self.board.size):
+                        break
+                    if self.board.board[ny][nx] == Player.OPPONENT:
+                        opponent_stones += 1
+                    elif self.board.board[ny][nx] == Player.ME:
+                        break
+                    
+            if opponent_stones >= 2:
+                blocking_lines += 1
+                score += opponent_stones * 1000
+                
+        # Bonus pour le blocage multiple
+        if blocking_lines >= 2:
+            score *= 1.5
+            
+        # Bonus pour les positions défensives près du centre
+        center = self.board.size // 2
+        distance_to_center = abs(x - center) + abs(y - center)
+        if distance_to_center < 6:
+            score *= (1.2 - distance_to_center * 0.05)
+            
+        return score
