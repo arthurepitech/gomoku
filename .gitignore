@@ -1,51 +1,35 @@
-liskvork-0.4.2-src
-# Python
+# Binaries & build artifacts
+pbrain-gomoku-ai
+pbrain-gomoku-ai.exe
+build/
+*.o
+*.gcno
+*.gcda
+*.gcov
+*.spec
+
+# Generated recordings & SBOM
+rules.json
+engine-figures.json
+sbom.cdx.json
+
+# Python / uv
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Virtual Environment
-venv/
-env/
-ENV/
+# Web
+web/node_modules/
+web/dist/
+web/src/wasm/
+web/src/generated/
+web/test-results/
+web/playwright-report/
 
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# Logs and databases
-*.log
-*.sqlite
-*.db
-
-# OS generated files
+# OS & Editors
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# Project specific
-board.log
-config.ini
+.vscode/
+.idea/
