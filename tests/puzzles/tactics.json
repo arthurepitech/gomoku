@@ -1,0 +1,215 @@
+[
+  {
+    "id": "win-horizontal",
+    "title": "Finish Five in a Row",
+    "category": "Immediate Win",
+    "difficulty": "Foundational",
+    "description": "Black already has four stones aligned horizontally. Complete the five-in-a-row immediately instead of defending.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 7, "y": 10, "player": 1 },
+      { "x": 8, "y": 10, "player": 1 },
+      { "x": 9, "y": 10, "player": 1 },
+      { "x": 10, "y": 10, "player": 1 },
+      { "x": 7, "y": 11, "player": 2 },
+      { "x": 8, "y": 11, "player": 2 },
+      { "x": 9, "y": 11, "player": 2 },
+      { "x": 10, "y": 11, "player": 2 }
+    ],
+    "solutions": [
+      { "x": 6, "y": 10 },
+      { "x": 11, "y": 10 }
+    ]
+  },
+  {
+    "id": "win-diagonal",
+    "title": "Diagonal Breakthrough",
+    "category": "Immediate Win",
+    "difficulty": "Foundational",
+    "description": "Spot the winning diagonal completion while White threatens on another axis.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 6, "y": 6, "player": 1 },
+      { "x": 7, "y": 7, "player": 1 },
+      { "x": 8, "y": 8, "player": 1 },
+      { "x": 9, "y": 9, "player": 1 },
+      { "x": 5, "y": 5, "player": 2 },
+      { "x": 12, "y": 8, "player": 2 },
+      { "x": 12, "y": 9, "player": 2 },
+      { "x": 12, "y": 10, "player": 2 },
+      { "x": 12, "y": 11, "player": 2 }
+    ],
+    "solutions": [
+      { "x": 10, "y": 10 }
+    ]
+  },
+  {
+    "id": "win-broken-four",
+    "title": "Broken Four Completion",
+    "category": "Immediate Win",
+    "difficulty": "Foundational",
+    "description": "Fill the single interior gap in a split four (XX_XX) to win immediately.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 8, "y": 10, "player": 1 },
+      { "x": 9, "y": 10, "player": 1 },
+      { "x": 11, "y": 10, "player": 1 },
+      { "x": 12, "y": 10, "player": 1 },
+      { "x": 7, "y": 10, "player": 2 },
+      { "x": 13, "y": 10, "player": 2 },
+      { "x": 10, "y": 8, "player": 2 },
+      { "x": 10, "y": 9, "player": 2 }
+    ],
+    "solutions": [
+      { "x": 10, "y": 10 }
+    ]
+  },
+  {
+    "id": "block-immediate",
+    "title": "Emergency Block",
+    "category": "Forced Defense",
+    "difficulty": "Foundational",
+    "description": "White threatens five-in-a-row on the next move. Find the only square that saves the game.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 8, "y": 8, "player": 1 },
+      { "x": 9, "y": 8, "player": 1 },
+      { "x": 10, "y": 8, "player": 1 },
+      { "x": 6, "y": 10, "player": 1 },
+      { "x": 7, "y": 10, "player": 2 },
+      { "x": 8, "y": 10, "player": 2 },
+      { "x": 9, "y": 10, "player": 2 },
+      { "x": 10, "y": 10, "player": 2 }
+    ],
+    "solutions": [
+      { "x": 11, "y": 10 }
+    ]
+  },
+  {
+    "id": "block-broken-four",
+    "title": "Stop the Split Four",
+    "category": "Forced Defense",
+    "difficulty": "Intermediate",
+    "description": "White's diagonal stones form XXX_X. Missing the interior gap loses on the next ply.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 7, "y": 7, "player": 2 },
+      { "x": 8, "y": 8, "player": 2 },
+      { "x": 9, "y": 9, "player": 2 },
+      { "x": 11, "y": 11, "player": 2 },
+      { "x": 6, "y": 6, "player": 1 },
+      { "x": 12, "y": 12, "player": 1 },
+      { "x": 10, "y": 7, "player": 1 },
+      { "x": 10, "y": 8, "player": 1 }
+    ],
+    "solutions": [
+      { "x": 10, "y": 10 }
+    ]
+  },
+  {
+    "id": "create-open-four",
+    "title": "Unstoppable Open Four",
+    "category": "Attack",
+    "difficulty": "Intermediate",
+    "description": "Extend an open three into an open four (_XXXX_) so White cannot block both ends.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 8, "y": 10, "player": 1 },
+      { "x": 9, "y": 10, "player": 1 },
+      { "x": 10, "y": 10, "player": 1 },
+      { "x": 8, "y": 12, "player": 2 },
+      { "x": 9, "y": 12, "player": 2 },
+      { "x": 10, "y": 12, "player": 2 },
+      { "x": 7, "y": 12, "player": 1 }
+    ],
+    "solutions": [
+      { "x": 7, "y": 10 },
+      { "x": 11, "y": 10 }
+    ]
+  },
+  {
+    "id": "block-open-three",
+    "title": "Neutralize Open Three",
+    "category": "Forced Defense",
+    "difficulty": "Intermediate",
+    "description": "White has an open three in the center. Block either open end before White creates an unstoppable open four.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 9, "y": 9, "player": 2 },
+      { "x": 10, "y": 9, "player": 2 },
+      { "x": 11, "y": 9, "player": 2 },
+      { "x": 8, "y": 11, "player": 1 },
+      { "x": 12, "y": 11, "player": 1 }
+    ],
+    "solutions": [
+      { "x": 8, "y": 9 },
+      { "x": 12, "y": 9 }
+    ]
+  },
+  {
+    "id": "fork-four-three",
+    "title": "Four-Three Fork",
+    "category": "Tactical Fork",
+    "difficulty": "Advanced",
+    "description": "Play the single intersection that simultaneously creates a forcing four horizontally and an open three vertically.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 6, "y": 10, "player": 2 },
+      { "x": 7, "y": 10, "player": 1 },
+      { "x": 8, "y": 10, "player": 1 },
+      { "x": 9, "y": 10, "player": 1 },
+      { "x": 10, "y": 8, "player": 1 },
+      { "x": 10, "y": 9, "player": 1 },
+      { "x": 13, "y": 13, "player": 2 },
+      { "x": 14, "y": 13, "player": 2 },
+      { "x": 13, "y": 14, "player": 2 }
+    ],
+    "solutions": [
+      { "x": 10, "y": 10 }
+    ]
+  },
+  {
+    "id": "fork-double-three",
+    "title": "Double-Three Fork",
+    "category": "Tactical Fork",
+    "difficulty": "Advanced",
+    "description": "Create two simultaneous open threes so White can only block one while the other converts into an open four.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 8, "y": 10, "player": 1 },
+      { "x": 9, "y": 10, "player": 1 },
+      { "x": 10, "y": 8, "player": 1 },
+      { "x": 10, "y": 9, "player": 1 },
+      { "x": 6, "y": 6, "player": 2 },
+      { "x": 7, "y": 6, "player": 2 },
+      { "x": 14, "y": 14, "player": 2 },
+      { "x": 15, "y": 14, "player": 2 }
+    ],
+    "solutions": [
+      { "x": 10, "y": 10 }
+    ]
+  },
+  {
+    "id": "vcf-mate-in-5",
+    "title": "Forced VCF Mate in 5",
+    "category": "VCF Threat Space",
+    "difficulty": "Master",
+    "description": "Win by Continuous Fours: play (10,10) to force White to (11,10), then drop (10,9) to create an unstoppable vertical open four.",
+    "boardSize": 20,
+    "stones": [
+      { "x": 6, "y": 10, "player": 2 },
+      { "x": 7, "y": 10, "player": 1 },
+      { "x": 8, "y": 10, "player": 1 },
+      { "x": 9, "y": 10, "player": 1 },
+      { "x": 10, "y": 7, "player": 1 },
+      { "x": 10, "y": 8, "player": 1 },
+      { "x": 5, "y": 5, "player": 2 },
+      { "x": 6, "y": 5, "player": 2 },
+      { "x": 7, "y": 5, "player": 2 },
+      { "x": 4, "y": 5, "player": 1 }
+    ],
+    "solutions": [
+      { "x": 10, "y": 10 }
+    ]
+  }
+]
