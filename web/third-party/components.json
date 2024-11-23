@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Emscripten runtime",
+    "version": "7.0.1",
+    "licence": "MIT OR NCSA",
+    "url": "https://emscripten.org",
+    "part": "WebAssembly JS loader and C/C++ runtime glue compiled into gomoku.mjs",
+    "purl": "pkg:github/emscripten-core/emscripten@7.0.1"
+  },
+  {
+    "name": "LLVM libc++ & musl",
+    "version": "7.0.1",
+    "licence": "Apache-2.0 WITH LLVM-exception AND MIT",
+    "url": "https://llvm.org",
+    "part": "C++20 standard library and C library linked into gomoku.wasm",
+    "purl": "pkg:github/llvm/llvm-project@emscripten-7.0.1"
+  }
+]

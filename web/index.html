@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pbrain-gomoku-ai — Epitech Gomoku AI in C++20 and WebAssembly</title>
+    <meta
+      name="description"
+      content="pbrain-gomoku-ai, the Epitech B-AIA-500 Gomoku Narabe AI written in C++20 (standard library only), compiled to WebAssembly. Play 20x20 Gomoku, challenge tactical puzzles, and inspect live VCF & Alpha-Beta search."
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0c10" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#play">Skip to the board</a>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <a class="brand" href="#top">
+          <img class="brand__mark" src="./favicon.svg" alt="" width="28" height="28" />
+          <span class="brand__name">pbrain-gomoku-ai</span>
+        </a>
+        <nav class="topbar__nav" aria-label="Sections">
+          <a href="#rules">Rules</a>
+          <a href="#play">Play</a>
+          <a href="#puzzles">Puzzles</a>
+          <a href="#architecture">How it works</a>
+        </nav>
+        <ul class="topbar__links" aria-label="Elsewhere">
+          <li>
+            <a
+              class="subject-link"
+              href="https://github.com/Studio-17/Epitech-Subjects/blob/main/Semester-5/B-AIA-500/Gomoku/Gomoku/B-AIA-500_Gomoku.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="The Epitech B-AIA-500 Gomoku subject PDF in Studio-17/Epitech-Subjects on GitHub"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                <path d="M14 3v5h5" />
+                <path d="M9 13h6M9 17h6" />
+              </svg>
+              <span class="subject-link__label">Subject</span>
+            </a>
+          </li>
+          <li>
+            <a
+              class="icon-link"
+              href="https://github.com/arthurepitech/gomoku"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Source code on GitHub"
+              title="Source code on GitHub"
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+              </svg>
+            </a>
+          </li>
+          <li>
+            <a
+              class="icon-link"
+              href="https://www.linkedin.com/in/arthur-dossantos-tech/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Arthur Dos Santos on LinkedIn"
+              title="Arthur Dos Santos on LinkedIn"
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+              </svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </header>
+
+    <div class="page">
+      <main id="top">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero__text">
+            <p class="eyebrow">Epitech B-AIA-500 · C++20 Gomoku AI in WebAssembly</p>
+            <h1 id="hero-title">pbrain<span>-</span>gomoku<span>-</span>ai</h1>
+            <p class="lede">
+              Five stones in a row on a 20×20 goban. Built in C++20 with the standard library
+              alone—Principal Variation Search, Zobrist Transposition Table, and a dedicated
+              Victory-by-Continuous-Four (VCF) threat solver. The exact same C++ engine compiles to
+              Linux, Windows, and WebAssembly to run right here in your browser.
+            </p>
+            <div class="hero__actions">
+              <a class="button button--primary" href="#play">Play against the AI</a>
+              <a class="button" href="#puzzles">Tactical puzzles</a>
+              <a
+                class="button"
+                href="https://github.com/Studio-17/Epitech-Subjects/blob/main/Semester-5/B-AIA-500/Gomoku/Gomoku/B-AIA-500_Gomoku.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read Epitech subject (PDF)
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="rules" aria-labelledby="rules-title">
+          <header class="section-head">
+            <p class="section-head__index">01</p>
+            <h2 id="rules-title">The subject's rules, checked on every push</h2>
+            <p>
+              Official Epitech specification:
+              <a
+                href="https://github.com/Studio-17/Epitech-Subjects/blob/main/Semester-5/B-AIA-500/Gomoku/Gomoku/B-AIA-500_Gomoku.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                B-AIA-500_Gomoku.pdf
+              </a>
+              (and
+              <a
+                href="https://github.com/Studio-17/Epitech-Subjects/blob/main/Semester-5/B-AIA-500/Gomoku/Bootstrap/B-AIA-500_Gomoku_Bootstrap.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Bootstrap PDF
+              </a>
+              ).
+            </p>
+          </header>
+
+          <div class="rules-grid">
+            <div class="card">
+              <h3>Mandatory constraints</h3>
+              <table class="rules-table">
+                <thead>
+                  <tr>
+                    <th>Requirement</th>
+                    <th>Implementation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Binary <code>pbrain-gomoku-ai</code> + Makefile (<code>re</code>, <code>clean</code>, <code>fclean</code>)</td>
+                    <td>Native Linux ELF + standalone Windows <code>.exe</code> via MinGW-w64</td>
+                  </tr>
+                  <tr>
+                    <td>Standard library only (no ML or third-party deps)</td>
+                    <td>Verified by ELF <code>readelf -d</code>, PE <code>objdump -p</code>, and header scan</td>
+                  </tr>
+                  <tr>
+                    <td>20×20 goban, freestyle 5-in-a-row</td>
+                    <td>Flat board with 4-axis detection &amp; radius-2 active mask</td>
+                  </tr>
+                  <tr>
+                    <td>Piskvork / Gomoku Cup mandatory protocol</td>
+                    <td><code>START</code>, <code>TURN</code>, <code>BEGIN</code>, <code>BOARD</code>, <code>INFO</code>, <code>END</code>, <code>ABOUT</code> + bonus commands</td>
+                  </tr>
+                  <tr>
+                    <td>≤ 5 seconds per move &amp; ≤ 70 MB memory</td>
+                    <td>Hard <code>steady_clock</code> deadline + fixed 16 MB TT (<span data-figure="peak-rss">14.9 MB</span> peak RSS)</td>
+                  </tr>
+                  <tr>
+                    <td>Zero forbidden moves</td>
+                    <td>Strict bounds &amp; occupancy guards with guaranteed legal fallback</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <h3>CI compliance recording</h3>
+              <div id="subject-check-host"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="play" aria-labelledby="play-title">
+          <header class="section-head">
+            <p class="section-head__index">02</p>
+            <h2 id="play-title">Play against the C++20 engine</h2>
+            <p>
+              Every move is computed locally in a WebAssembly Worker—no server, no cloud API.
+              Click or use arrow keys + Enter on the 20×20 goban.
+            </p>
+          </header>
+
+          <div class="arena">
+            <div class="arena__board-wrap">
+              <div class="status-bar" id="game-status" role="status" aria-live="polite" data-tone="ready">
+                Initializing WebAssembly engine...
+              </div>
+              <canvas
+                id="goban-canvas"
+                class="goban"
+                tabindex="0"
+                aria-label="20 by 20 Gomoku goban"
+              ></canvas>
+            </div>
+
+            <aside class="arena__panel">
+              <div class="panel-card">
+                <h3>Match controls</h3>
+                <div class="controls-grid">
+                  <label class="field">
+                    <span>Mode</span>
+                    <select id="mode-select">
+                      <option value="human-black">Play as Black (First)</option>
+                      <option value="human-white">Play as White (Second)</option>
+                      <option value="bot-vs-bot">Bot vs Bot (Spectator)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Turn budget</span>
+                    <select id="time-select">
+                      <option value="150">Instant (150 ms)</option>
+                      <option value="500" selected>Standard (500 ms)</option>
+                      <option value="1500">Strong (1.5 s)</option>
+                      <option value="4500">Tournament (4.5 s)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="toggles">
+                  <label class="toggle">
+                    <input type="checkbox" id="toggle-pv" checked />
+                    <span>Show principal variation (PV)</span>
+                  </label>
+                  <label class="toggle">
+                    <input type="checkbox" id="toggle-heat" />
+                    <span>Show candidate threat heatmap</span>
+                  </label>
+                </div>
+
+                <div class="btn-row">
+                  <button type="button" class="button" id="btn-undo">Undo</button>
+                  <button type="button" class="button button--primary" id="btn-restart">New game</button>
+                  <button type="button" class="button" id="btn-ai-solve" hidden>Let AI solve</button>
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <h3>Live search telemetry</h3>
+                <dl class="telemetry">
+                  <div>
+                    <dt>Depth</dt>
+                    <dd id="metric-depth">—</dd>
+                  </div>
+                  <div>
+                    <dt>Evaluation</dt>
+                    <dd id="metric-score">—</dd>
+                  </div>
+                  <div>
+                    <dt>Nodes</dt>
+                    <dd id="metric-nodes">—</dd>
+                  </div>
+                  <div>
+                    <dt>Elapsed</dt>
+                    <dd id="metric-time">—</dd>
+                  </div>
+                </dl>
+                <p class="pv-label">Principal variation</p>
+                <code class="pv-line" id="metric-pv">—</code>
+              </div>
+
+              <div class="panel-card">
+                <h3>Piskvork protocol console</h3>
+                <div class="wire-log" id="protocol-log" aria-label="Piskvork wire log"></div>
+                <form id="protocol-form" class="wire-form">
+                  <input
+                    type="text"
+                    id="protocol-input"
+                    placeholder="Try: ABOUT, START 20, BEGIN, TURN 10,11"
+                    autocomplete="off"
+                    aria-label="Send raw Piskvork command"
+                  />
+                  <button type="submit" class="button">Send</button>
+                </form>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section" id="puzzles" aria-labelledby="puzzles-title">
+          <header class="section-head">
+            <p class="section-head__index">03</p>
+            <h2 id="puzzles-title">Tactical puzzles (“Play to win”)</h2>
+            <p>
+              Step 1 of Epitech's Grand Tournament feeds pre-filled boards via <code>BOARD ... DONE</code>
+              to verify tactical accuracy. Pick a position to solve it yourself or let the WASM bot solve it.
+            </p>
+          </header>
+          <p class="puzzle-banner" id="puzzle-banner" data-tone="idle">
+            Select any Epitech tactical puzzle below to test yourself or the C++ engine.
+          </p>
+          <div class="puzzle-grid" id="puzzle-list"></div>
+        </section>
+
+        <section class="section" id="architecture" aria-labelledby="arch-title">
+          <header class="section-head">
+            <p class="section-head__index">04</p>
+            <h2 id="arch-title">How it works &amp; verification</h2>
+            <p>Four tightly scoped C++20 modules and automated CI checks on every push.</p>
+          </header>
+
+          <div class="arch-grid">
+            <article class="card">
+              <h3>Board &amp; Zobrist Hashing</h3>
+              <p>
+                A flat 20×20 array keeps cache locality tight while incremental 64-bit SplitMix64
+                Zobrist hashes and a radius-2 neighbor counter update in O(1) on every move and undo.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Exact 4-Axis Pattern Evaluator</h3>
+              <p>
+                Evaluates 9-cell windows along all 4 directions, accurately classifying contiguous and
+                split patterns (<code>XX_XX</code>, <code>_X_XX_</code>) as well as 4×4, 4×3, and 3×3 forks.
+              </p>
+            </article>
+            <article class="card">
+              <h3>VCF Threat-Space Solver</h3>
+              <p>
+                Dedicated Victory-by-Continuous-Four search proves forced wins up to 14 plies deep in
+                milliseconds and checks defensive counter-moves when the opponent threatens a VCF.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Iterative Deepening PVS + TT</h3>
+              <p>
+                Principal Variation Search with aspiration windows, killer &amp; history move ordering,
+                and a fixed-size Transposition Table strictly bounded well below the 70 MB limit.
+              </p>
+            </article>
+          </div>
+
+          <ul class="quality">
+            <li class="quality__item">
+              <strong data-figure="unit-tests">14</strong>
+              <h3>C++ unit &amp; property tests</h3>
+              <p>
+                Board invariants, 200 random Zobrist sequences, all pattern shapes, VCF mate proofs,
+                and Piskvork edge cases (<span data-figure="coverage-lines">93%</span> lines,
+                <span data-figure="coverage-branches">69%</span> branches).
+              </p>
+            </li>
+            <li class="quality__item">
+              <strong data-figure="functional-tests">21</strong>
+              <h3>Protocol &amp; tournament tests</h3>
+              <p>
+                Real binary driven over pipes across <span data-figure="tactical-puzzles">10</span>
+                tactical puzzles and full 20×20 matches against Random and Greedy opponents.
+              </p>
+            </li>
+            <li class="quality__item">
+              <strong>0</strong>
+              <h3>Memory errors or leaks</h3>
+              <p>
+                Re-run under AddressSanitizer, UBSan, and Valgrind with
+                <code>--errors-for-leak-kinds=all</code> in the pinned Debian 13 CI image.
+              </p>
+            </li>
+            <li class="quality__item">
+              <strong><span data-figure="vitest">17</span> + <span data-figure="playwright">12</span></strong>
+              <h3>Web &amp; browser tests</h3>
+              <p>
+                Vitest runs the real WebAssembly engine against all puzzles and protocol commands;
+                Playwright verifies desktop, Pixel 7, and iPhone 15 layouts.
+              </p>
+            </li>
+          </ul>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>Epitech B-AIA-500 project (2024). Designed and built by Arthur Dos Santos.</p>
+        <nav aria-label="Elsewhere">
+          <a href="https://github.com/arthurepitech/gomoku">GitHub</a>
+          <a href="https://www.linkedin.com/in/arthur-dossantos-tech/">LinkedIn</a>
+          <a href="./third-party.html">Third-party software</a>
+        </nav>
+      </footer>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
