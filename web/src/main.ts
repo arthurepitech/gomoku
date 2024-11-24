@@ -13,6 +13,7 @@ import type {
   SearchTelemetry,
 } from "./core/types";
 import { evaluateSubjectCheck, isRulesRecording } from "./subject/recording";
+import { createDropdown, createSwitch } from "./ui/controls";
 import { h } from "./ui/dom";
 import { GobanCanvas } from "./ui/goban";
 import { renderSubjectCheck } from "./ui/subject-check";
@@ -48,7 +49,7 @@ function formatScore(score: number, isVcf: boolean): string {
 
 function hydrateFigures(figures: EngineFigures | null): void {
   if (!figures) return;
-  const totalTests = figures.unitTests + figures.functionalTests + 17 + 12;
+  const totalTests = figures.unitTests + figures.functionalTests + 17 + 15;
   const map: Record<string, string> = {
     "unit-tests": String(figures.unitTests),
     "functional-tests": String(figures.functionalTests),
@@ -113,13 +114,13 @@ async function boot(): Promise<void> {
   const protocolLog = document.getElementById("protocol-log")!;
   const protocolForm = document.getElementById("protocol-form") as HTMLFormElement;
   const protocolInput = document.getElementById("protocol-input") as HTMLInputElement;
-  const modeSelect = document.getElementById("mode-select") as HTMLSelectElement;
-  const timeSelect = document.getElementById("time-select") as HTMLSelectElement;
+  const modeHost = document.getElementById("mode-dropdown-host")!;
+  const timeHost = document.getElementById("time-dropdown-host")!;
   const undoBtn = document.getElementById("btn-undo") as HTMLButtonElement;
   const restartBtn = document.getElementById("btn-restart") as HTMLButtonElement;
   const solveBtn = document.getElementById("btn-ai-solve") as HTMLButtonElement;
-  const pvToggle = document.getElementById("toggle-pv") as HTMLInputElement;
-  const heatToggle = document.getElementById("toggle-heat") as HTMLInputElement;
+  const pvHost = document.getElementById("toggle-pv-host")!;
+  const heatHost = document.getElementById("toggle-heat-host")!;
   const puzzleListHost = document.getElementById("puzzle-list")!;
   const puzzleBanner = document.getElementById("puzzle-banner")!;
 
@@ -168,8 +169,15 @@ async function boot(): Promise<void> {
     });
 
     undoBtn.disabled = busy || moveHistory.length === 0 || Boolean(activePuzzle);
-    solveBtn.hidden = !activePuzzle;
-    solveBtn.disabled = busy || puzzleSolved;
+    if (activePuzzle) {
+      solveBtn.textContent = "Let AI solve";
+      solveBtn.title = "Run the C++20 engine to solve this tactical puzzle";
+      solveBtn.disabled = busy || puzzleSolved;
+    } else {
+      solveBtn.textContent = "Suggest move";
+      solveBtn.title = "Ask the C++20 engine to pick and play the best move for your turn";
+      solveBtn.disabled = busy || mode === "bot-vs-bot" || snapshot.win.winner !== 0 || snapshot.moveCount >= 400;
+    }
 
     if (snapshot.win.winner !== 0) {
       const who = snapshot.win.winner === 1 ? "Black (P1)" : "White (P2)";
@@ -352,25 +360,60 @@ async function boot(): Promise<void> {
     puzzleListHost.append(btn);
   }
 
-  modeSelect.addEventListener("change", () => {
-    mode = modeSelect.value as GameMode;
-    void startNewGame();
+  const modeDropdown = createDropdown<GameMode>({
+    id: "mode-select",
+    labelId: "mode-label",
+    initialValue: mode,
+    options: [
+      { value: "human-black", label: "Play as Black", badge: "First" },
+      { value: "human-white", label: "Play as White", badge: "Second" },
+      { value: "bot-vs-bot", label: "Bot vs Bot", badge: "Auto" },
+    ],
+    onChange: (next) => {
+      mode = next;
+      void startNewGame();
+    },
   });
+  modeHost.replaceChildren(modeDropdown.root);
 
-  timeSelect.addEventListener("change", () => {
-    timeoutMs = Number(timeSelect.value) || 500;
-    appendLog("tx", `INFO timeout_turn ${timeoutMs}`);
+  const timeDropdown = createDropdown<"150" | "500" | "1500" | "4500">({
+    id: "time-select",
+    labelId: "time-label",
+    initialValue: "500",
+    options: [
+      { value: "150", label: "Instant", badge: "150 ms" },
+      { value: "500", label: "Standard", badge: "500 ms" },
+      { value: "1500", label: "Strong", badge: "1.5 s" },
+      { value: "4500", label: "Tournament", badge: "4.5 s" },
+    ],
+    onChange: (next) => {
+      timeoutMs = Number(next) || 500;
+      appendLog("tx", `INFO timeout_turn ${timeoutMs}`);
+    },
   });
+  timeHost.replaceChildren(timeDropdown.root);
 
-  pvToggle.addEventListener("change", () => {
-    showPv = pvToggle.checked;
-    syncUi();
+  const pvSwitch = createSwitch({
+    id: "toggle-pv",
+    label: "Principal variation",
+    initialChecked: showPv,
+    onChange: (checked) => {
+      showPv = checked;
+      syncUi();
+    },
   });
+  pvHost.replaceChildren(pvSwitch.button);
 
-  heatToggle.addEventListener("change", () => {
-    showHeatmap = heatToggle.checked;
-    syncUi();
+  const heatSwitch = createSwitch({
+    id: "toggle-heat",
+    label: "Threat heatmap",
+    initialChecked: showHeatmap,
+    onChange: (checked) => {
+      showHeatmap = checked;
+      syncUi();
+    },
   });
+  heatHost.replaceChildren(heatSwitch.button);
 
   restartBtn.addEventListener("click", () => void startNewGame());
 
@@ -392,24 +435,55 @@ async function boot(): Promise<void> {
 
   solveBtn.addEventListener("click", () => {
     void (async () => {
-      if (!activePuzzle || busy || puzzleSolved) return;
+      if (busy) return;
+      if (activePuzzle) {
+        if (puzzleSolved) return;
+        busy = true;
+        syncUi();
+        try {
+          const res = await client.think(1, Math.max(timeoutMs, 800), 10);
+          telemetry = res;
+          if (res.bestMove) {
+            snapshot = await client.play(res.bestMove.x, res.bestMove.y, 1);
+            lastMove = res.bestMove;
+            puzzleSolved = true;
+            puzzleHints = [...activePuzzle.solutions];
+            appendLog("rx", `${res.bestMove.x},${res.bestMove.y}`);
+            puzzleBanner.textContent = `Engine played (${res.bestMove.x},${res.bestMove.y}) in ${res.elapsedMs} ms (${res.isVcf ? "VCF mate" : `depth ${res.depth}`}).`;
+            puzzleBanner.dataset["tone"] = "win";
+          }
+        } finally {
+          busy = false;
+          syncUi();
+        }
+        return;
+      }
+
+      // Free play: ask the C++20 engine for the best move for the current player, play it, then reply.
+      if (!isHumanTurn()) return;
+      const humanPlayer = currentTurnPlayer();
       busy = true;
       syncUi();
+      let playedSuggested = false;
       try {
-        const res = await client.think(1, Math.max(timeoutMs, 800), 10);
-        telemetry = res;
-        if (res.bestMove) {
-          snapshot = await client.play(res.bestMove.x, res.bestMove.y, 1);
-          lastMove = res.bestMove;
-          puzzleSolved = true;
-          puzzleHints = [...activePuzzle.solutions];
-          appendLog("rx", `${res.bestMove.x},${res.bestMove.y}`);
-          puzzleBanner.textContent = `Engine played (${res.bestMove.x},${res.bestMove.y}) in ${res.elapsedMs} ms (${res.isVcf ? "VCF mate" : `depth ${res.depth}`}).`;
-          puzzleBanner.dataset["tone"] = "win";
+        const suggestion = await client.think(humanPlayer, timeoutMs, 10);
+        telemetry = suggestion;
+        if (suggestion.bestMove) {
+          const res = await client.play(suggestion.bestMove.x, suggestion.bestMove.y, humanPlayer);
+          if (res.played) {
+            snapshot = res;
+            lastMove = suggestion.bestMove;
+            moveHistory.push(suggestion.bestMove);
+            appendLog("tx", `TURN ${suggestion.bestMove.x},${suggestion.bestMove.y}`);
+            playedSuggested = true;
+          }
         }
       } finally {
         busy = false;
         syncUi();
+      }
+      if (playedSuggested && snapshot.win.winner === 0 && snapshot.moveCount < snapshot.size * snapshot.size) {
+        await runAiMove(currentTurnPlayer());
       }
     })();
   });

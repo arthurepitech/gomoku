@@ -47,6 +47,33 @@ test.describe("Gomoku AI web showcase", () => {
     await expect(page.locator("#protocol-log")).toContainText("OK");
   });
 
+  test("drives custom dropdowns, switches, and free-play Suggest move button", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#game-status")).toContainText("Black to move", { timeout: 10_000 });
+
+    // Custom dropdown (zero native <select>)
+    await expect(page.locator("select")).toHaveCount(0);
+    await expect(page.locator('input[type="checkbox"]')).toHaveCount(0);
+
+    const timeTrigger = page.locator("#time-select");
+    await timeTrigger.click();
+    await page.locator('#time-select-listbox [data-value="150"]').click();
+    await expect(timeTrigger).toContainText("Instant");
+    await expect(page.locator("#protocol-log")).toContainText("INFO timeout_turn 150");
+
+    // Custom switch
+    const heatSwitch = page.locator("#toggle-heat");
+    await expect(heatSwitch).toHaveAttribute("aria-checked", "false");
+    await heatSwitch.click();
+    await expect(heatSwitch).toHaveAttribute("aria-checked", "true");
+
+    // Free-play Suggest move button actually computes & plays a move + triggers AI reply
+    const solveBtn = page.locator("#btn-ai-solve");
+    await expect(solveBtn).toHaveText("Suggest move");
+    await solveBtn.click();
+    await expect(page.locator("#game-status")).toContainText("Move 3", { timeout: 10_000 });
+  });
+
   test("serves the third-party software page cleanly", async ({ page }) => {
     await page.goto("/third-party.html");
     await expect(page.locator("h1")).toContainText("Third-party software");

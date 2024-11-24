@@ -145,7 +145,7 @@
             <span>memory errors or leaks, under valgrind and AddressSanitizer</span>
           </li>
           <li>
-            <strong data-figure="total-tests">64</strong>
+            <strong data-figure="total-tests">67</strong>
             <span>tests, each counted once: in C++, over Piskvork pipes, in WebAssembly and in browsers</span>
           </li>
           <li>
@@ -331,7 +331,7 @@
                 <div class="game__actions">
                   <button type="button" class="button button--sm" id="btn-undo">Undo</button>
                   <button type="button" class="button button--sm button--primary" id="btn-restart">New game</button>
-                  <button type="button" class="button button--sm" id="btn-ai-solve" hidden>Let AI solve</button>
+                  <button type="button" class="button button--sm" id="btn-ai-solve">Suggest move</button>
                 </div>
               </div>
 
@@ -368,32 +368,17 @@
               </dl>
 
               <div class="game__controls">
-                <label class="field">
-                  <span>Mode</span>
-                  <select id="mode-select">
-                    <option value="human-black">Play as Black (First)</option>
-                    <option value="human-white">Play as White (Second)</option>
-                    <option value="bot-vs-bot">Bot vs Bot</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>Turn budget</span>
-                  <select id="time-select">
-                    <option value="150">Instant (150 ms)</option>
-                    <option value="500" selected>Standard (500 ms)</option>
-                    <option value="1500">Strong (1.5 s)</option>
-                    <option value="4500">Tournament (4.5 s)</option>
-                  </select>
-                </label>
-                <div class="toggles">
-                  <label class="toggle">
-                    <input type="checkbox" id="toggle-pv" checked />
-                    <span>Principal variation</span>
-                  </label>
-                  <label class="toggle">
-                    <input type="checkbox" id="toggle-heat" />
-                    <span>Threat heatmap</span>
-                  </label>
+                <div class="field">
+                  <span class="field__label" id="mode-label">Mode</span>
+                  <div id="mode-dropdown-host"></div>
+                </div>
+                <div class="field">
+                  <span class="field__label" id="time-label">Turn budget</span>
+                  <div id="time-dropdown-host"></div>
+                </div>
+                <div class="toggles" aria-label="Board overlays">
+                  <div id="toggle-pv-host"></div>
+                  <div id="toggle-heat-host"></div>
                 </div>
               </div>
             </section>
@@ -563,7 +548,7 @@
               </p>
             </li>
             <li class="quality__item">
-              <strong><span data-figure="vitest">17</span> + <span data-figure="playwright">12</span></strong>
+              <strong><span data-figure="vitest">17</span> + <span data-figure="playwright">15</span></strong>
               <h3>Web tests</h3>
               <p>
                 Vitest drives the WebAssembly build on every tactical puzzle and raw protocol
