@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("pbrain-gomoku-ai web showcase", () => {
+test.describe("Gomoku AI web showcase", () => {
   test("loads subject link, initializes WASM engine, and responds to a move", async ({ page }) => {
     await page.goto("/");
+
+    await expect(page.locator(".project-card")).toBeVisible();
+    await expect(page.locator(".metrics")).toBeVisible();
 
     const subjectLink = page.locator("a.subject-link");
     await expect(subjectLink).toHaveAttribute(
@@ -47,6 +50,6 @@ test.describe("pbrain-gomoku-ai web showcase", () => {
   test("serves the third-party software page cleanly", async ({ page }) => {
     await page.goto("/third-party.html");
     await expect(page.locator("h1")).toContainText("Third-party software");
-    await expect(page.locator(".notice-list")).toContainText("Emscripten");
+    await expect(page.locator(".legal__list")).toContainText("Emscripten");
   });
 });

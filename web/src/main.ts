@@ -48,10 +48,12 @@ function formatScore(score: number, isVcf: boolean): string {
 
 function hydrateFigures(figures: EngineFigures | null): void {
   if (!figures) return;
+  const totalTests = figures.unitTests + figures.functionalTests + 17 + 12;
   const map: Record<string, string> = {
     "unit-tests": String(figures.unitTests),
     "functional-tests": String(figures.functionalTests),
     "tactical-puzzles": String(figures.tacticalPuzzles),
+    "total-tests": String(totalTests),
     "coverage-lines": `${figures.coverageLines}%`,
     "coverage-branches": `${figures.coverageBranches}%`,
     "peak-rss": `${figures.peakRssMb.toFixed(1)} MB`,

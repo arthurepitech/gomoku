@@ -212,7 +212,7 @@ export class GobanCanvas {
         const norm = Math.max(0.15, Math.min(1, Math.log10(Math.abs(item.score) + 10) / Math.log10(maxScore + 10)));
         const cx = pad + item.x * step;
         const cy = pad + item.y * step;
-        ctx.fillStyle = `rgba(34, 211, 238, ${(0.12 + norm * 0.36).toFixed(2)})`;
+        ctx.fillStyle = `rgba(251, 113, 133, ${(0.12 + norm * 0.36).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(cx, cy, step * 0.36, 0, Math.PI * 2);
         ctx.fill();
@@ -223,7 +223,7 @@ export class GobanCanvas {
     for (const hint of this.state.puzzleHints) {
       const cx = pad + hint.x * step;
       const cy = pad + hint.y * step;
-      ctx.strokeStyle = "#22d3ee";
+      ctx.strokeStyle = "#fb7185";
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -250,7 +250,7 @@ export class GobanCanvas {
           const cx = pad + pt.x * step;
           const cy = pad + pt.y * step;
           this.drawStone(cx, cy, radius * 0.85, side, 0.34);
-          ctx.fillStyle = "#22d3ee";
+          ctx.fillStyle = "#fb7185";
           ctx.font = `700 ${Math.max(10, Math.round(step * 0.38))}px "JetBrains Mono", monospace`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -265,7 +265,7 @@ export class GobanCanvas {
       const lm = this.state.lastMove;
       const cx = pad + lm.x * step;
       const cy = pad + lm.y * step;
-      ctx.strokeStyle = "#22d3ee";
+      ctx.strokeStyle = "#fb7185";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
@@ -276,7 +276,7 @@ export class GobanCanvas {
     if (this.state.win.winner !== 0 && this.state.win.line.length >= 2) {
       const first = this.state.win.line[0]!;
       const last = this.state.win.line[this.state.win.line.length - 1]!;
-      ctx.strokeStyle = "#22d3ee";
+      ctx.strokeStyle = "#fb7185";
       ctx.lineWidth = Math.max(3, step * 0.14);
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -292,7 +292,7 @@ export class GobanCanvas {
         const cx = pad + hov.x * step;
         const cy = pad + hov.y * step;
         this.drawStone(cx, cy, radius, this.state.activePlayer, 0.45);
-        ctx.strokeStyle = "#22d3ee";
+        ctx.strokeStyle = "#fb7185";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -314,7 +314,7 @@ export class GobanCanvas {
       radius,
     );
     if (player === 1) {
-      // Player 1: Obsidian / Cyan-rimmed dark stone
+      // Player 1: Obsidian / Rose-rimmed dark stone
       grad.addColorStop(0, "#3a4b61");
       grad.addColorStop(0.55, "#111923");
       grad.addColorStop(1, "#05080d");
@@ -322,7 +322,7 @@ export class GobanCanvas {
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+      ctx.strokeStyle = "rgba(251, 113, 133, 0.6)";
       ctx.lineWidth = 1.2;
       ctx.stroke();
     } else {

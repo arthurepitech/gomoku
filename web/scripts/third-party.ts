@@ -84,20 +84,19 @@ export function renderThirdPartyMarkdown(components: readonly ShippedComponent[]
 }
 
 function renderHtmlList(components: readonly ShippedComponent[]): string {
-  const cards = components.map(
+  const items = components.map(
     (c) =>
-      `<article class="card"><h3>${escapeHtml(c.name)} <code>${escapeHtml(c.version)}</code></h3>` +
-      `<p>${escapeHtml(c.part)}</p>` +
-      `<p><strong>Licence:</strong> <code>${escapeHtml(c.licence)}</code> · ` +
-      `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.url)}</a></p></article>`,
+      `<li><a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.name)}</a>` +
+      `<span class="tag">${escapeHtml(c.version)}</span>` +
+      `<span class="tag tag--accent">${escapeHtml(c.licence)}</span>` +
+      `<span>${escapeHtml(c.part)}</span></li>`,
   );
-  return `<div class="notice-list">${cards.join("\n")}</div>`;
+  return `<ul class="legal__list notice-list">${items.join("\n")}</ul>`;
 }
 
 export function thirdPartyPlugin(): Plugin {
   let rootDir = "";
   let outDir = "dist";
-  let homeStylesheets = "";
 
   return {
     name: "gomoku-third-party",
@@ -108,24 +107,30 @@ export function thirdPartyPlugin(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, ctx) {
-        if (ctx.path.endsWith("/index.html") || ctx.filename.endsWith("index.html")) {
-          const links = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
-          homeStylesheets = links.join("\n    ");
-          return html;
-        }
         if (ctx.filename.endsWith("third-party.html")) {
           const components = collectComponents(rootDir);
+          const devStyles = ctx.server ? '<link rel="stylesheet" href="/src/styles/main.css" />' : "<!-- stylesheets -->";
           return html
-            .replace("<!-- stylesheets -->", homeStylesheets)
+            .replace("<!-- stylesheets -->", devStyles)
             .replace("<!-- third-party -->", renderHtmlList(components));
         }
         return html;
       },
     },
     closeBundle() {
+      const distDir = resolve(rootDir, outDir);
+      const indexHtmlPath = join(distDir, "index.html");
+      const thirdPartyHtmlPath = join(distDir, "third-party.html");
+      if (existsSync(indexHtmlPath) && existsSync(thirdPartyHtmlPath)) {
+        const indexHtml = readFileSync(indexHtmlPath, "utf8");
+        const links = indexHtml.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
+        const tpHtml = readFileSync(thirdPartyHtmlPath, "utf8");
+        writeFileSync(thirdPartyHtmlPath, tpHtml.replace("<!-- stylesheets -->", links.join("\n    ")), "utf8");
+      }
+
       const components = collectComponents(rootDir);
-      const distJson = resolve(rootDir, outDir, "third-party.json");
-      if (existsSync(resolve(rootDir, outDir))) {
+      const distJson = join(distDir, "third-party.json");
+      if (existsSync(distDir)) {
         writeFileSync(distJson, `${JSON.stringify(components, null, 2)}\n`, "utf8");
       }
       const mdPath = resolve(rootDir, "..", "THIRD-PARTY.md");
