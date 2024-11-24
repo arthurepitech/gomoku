@@ -307,11 +307,12 @@ int Evaluator::movePriority(const Board& board, int x, int y, Cell sideToMove) n
     return attack.score + (defense.score * 9) / 10 + centerBias;
 }
 
-int Evaluator::scoreLineSegment(const Cell* line, int length, Cell color) noexcept {
+void Evaluator::scoreLineSegment(
+    const Cell* line, int length, Cell color, LineTotals& totals
+) noexcept {
     if (length < kWinLength) {
-        return 0;
+        return;
     }
-    int total = 0;
     int i = 0;
     while (i < length) {
         if (line[i] != color) {
@@ -339,7 +340,8 @@ int Evaluator::scoreLineSegment(const Cell* line, int length, Cell color) noexce
         const int openEnds = (leftOpen ? 1 : 0) + (rightOpen ? 1 : 0);
 
         if (run >= 5) {
-            total += kScoreFive;
+            totals.fives += 1;
+            totals.score += kScoreFive;
             continue;
         }
 
@@ -358,21 +360,24 @@ int Evaluator::scoreLineSegment(const Cell* line, int length, Cell color) noexce
 
         if (run == 4) {
             if (openEnds == 2) {
-                total += kScoreOpenFour;
+                totals.openFours += 1;
+                totals.score += kScoreOpenFour;
             } else if (openEnds == 1) {
-                total += kScoreHalfFour;
+                totals.halfFours += 1;
+                totals.score += kScoreHalfFour;
             }
         } else if (run == 3) {
             if (openEnds == 2 && (leftSpace + rightSpace + run >= 6)) {
-                total += kScoreOpenThree;
+                totals.openThrees += 1;
+                totals.score += kScoreOpenThree;
             } else if (openEnds >= 1) {
-                total += kScoreSleepThree;
+                totals.score += kScoreSleepThree;
             }
         } else if (run == 2) {
             if (openEnds == 2 && (leftSpace + rightSpace + run >= 6)) {
-                total += kScoreOpenTwo;
+                totals.score += kScoreOpenTwo;
             } else if (openEnds >= 1) {
-                total += kScoreSleepTwo;
+                totals.score += kScoreSleepTwo;
             }
         }
 
@@ -380,19 +385,20 @@ int Evaluator::scoreLineSegment(const Cell* line, int length, Cell color) noexce
         if (rightGapRun > 0) {
             const int combined = run + rightGapRun;
             if (combined >= 4) {
-                total += kScoreHalfFour;
+                totals.halfFours += 1;
+                totals.score += kScoreHalfFour;
             } else if (combined == 3) {
                 const int afterRight = i + 1 + rightGapRun;
                 const bool farRightOpen = (afterRight < length && line[afterRight] == Cell::Empty);
                 if (leftOpen && farRightOpen) {
-                    total += (kScoreOpenThree * 8) / 10;
+                    totals.openThrees += 1;
+                    totals.score += (kScoreOpenThree * 8) / 10;
                 } else if (leftOpen || farRightOpen) {
-                    total += kScoreSleepThree;
+                    totals.score += kScoreSleepThree;
                 }
             }
         }
     }
-    return total;
 }
 
 int Evaluator::evaluateBoard(const Board& board, Cell sideToMove) noexcept {
@@ -400,15 +406,15 @@ int Evaluator::evaluateBoard(const Board& board, Cell sideToMove) noexcept {
     std::array<Cell, kMaxBoardSize> line{};
     const Cell opp = opponentOf(sideToMove);
 
-    int myScore = 0;
-    int oppScore = 0;
+    LineTotals mine{};
+    LineTotals theirs{};
 
     auto evalCurrentLine = [&](int len) {
         if (len < kWinLength) {
             return;
         }
-        myScore += scoreLineSegment(line.data(), len, sideToMove);
-        oppScore += scoreLineSegment(line.data(), len, opp);
+        scoreLineSegment(line.data(), len, sideToMove, mine);
+        scoreLineSegment(line.data(), len, opp, theirs);
     };
 
     // Horizontal rows
@@ -459,8 +465,40 @@ int Evaluator::evaluateBoard(const Board& board, Cell sideToMove) noexcept {
         evalCurrentLine(len);
     }
 
-    // Tempo bonus: side to move can immediately convert its existing threats.
-    return (myScore * 11) / 10 - oppScore;
+    // Tempo-aware terminal threat resolution (eliminates odd-depth horizon blindness).
+    if (mine.fives > 0) {
+        return kScoreFive;
+    }
+    if (theirs.fives > 0) {
+        return -kScoreFive;
+    }
+    // Side to move has a live 4 -> completes 5 immediately on this turn.
+    if (mine.openFours > 0 || mine.halfFours > 0) {
+        return kScoreOpenFour * 6 + mine.score - theirs.score;
+    }
+    // Opponent has an unstoppable open four or double four -> side to move loses next turn.
+    if (theirs.openFours > 0 || theirs.halfFours >= 2) {
+        return -kScoreOpenFour * 5 + mine.score - theirs.score;
+    }
+    // Opponent has a forcing half-four -> side to move is forced to block.
+    if (theirs.halfFours == 1) {
+        int penalty = 0;
+        if (theirs.openThrees > 0) {
+            penalty = kScoreFourThree * 2;
+        }
+        return mine.score - theirs.score * 2 - penalty;
+    }
+    // No fours on board: side to move with an open three converts into an unstoppable open four.
+    if (mine.openThrees > 0) {
+        return kScoreOpenFour * 2 + mine.score - theirs.score;
+    }
+    // Opponent has double open three -> unstoppable fork.
+    if (theirs.openThrees >= 2) {
+        return -kScoreOpenFour + mine.score - theirs.score;
+    }
+
+    // General positional balance with slight initiative bonus for side to move.
+    return (mine.score * 11) / 10 - theirs.score;
 }
 
 } // namespace gomoku

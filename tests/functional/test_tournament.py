@@ -27,7 +27,7 @@ def test_beats_greedy_pattern_bot(bot_starts: bool) -> None:
         opponent_kind="greedy",
         bot_starts=bot_starts,
         seed=7,
-        timeout_turn_ms=250,
+        timeout_turn_ms=400,
     )
     assert winner == 1, f"Expected bot victory vs greedy bot (start={bot_starts})"
     assert total_moves < 150

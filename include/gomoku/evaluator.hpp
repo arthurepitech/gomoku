@@ -56,11 +56,21 @@ private:
         Move winningExtension{};
     };
 
+    struct LineTotals {
+        int score = 0;
+        int fives = 0;
+        int openFours = 0;
+        int halfFours = 0;
+        int openThrees = 0;
+    };
+
     [[nodiscard]] static AxisAnalysis analyzeAxis(
         const Board& board, int x, int y, int dx, int dy, Cell color
     ) noexcept;
 
-    [[nodiscard]] static int scoreLineSegment(const Cell* line, int length, Cell color) noexcept;
+    static void scoreLineSegment(
+        const Cell* line, int length, Cell color, LineTotals& totals
+    ) noexcept;
 };
 
 } // namespace gomoku
